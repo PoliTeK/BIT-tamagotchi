@@ -1,0 +1,41 @@
+name: Asset grafico o sonoro
+description: Richiedi o proponi un asset (sprite, animazione, icona, suono)
+labels: ["asset"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Prima di disegnare leggi la [guida per il designer](https://github.com/PoliTeK/BIT-tamagotchi/blob/main/docs/DESIGN_ASSETS.md): dimensioni, palette e formati sono vincolati dal display.
+  - type: input
+    id: nome
+    attributes:
+      label: Nome del file
+      placeholder: es. bit_body_idle.aseprite
+    validations:
+      required: true
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: Tipo
+      options:
+        - Animazione del Bit (corpo)
+        - Occhi o bocca
+        - Accessorio
+        - Icona o elemento di interfaccia
+        - Schermata o pop-up
+        - Font
+        - Suono
+    validations:
+      required: true
+  - type: textarea
+    id: descrizione
+    attributes:
+      label: Descrizione
+      description: Dove compare, cosa deve comunicare, quanti frame, se va in loop.
+    validations:
+      required: true
+  - type: textarea
+    id: anteprima
+    attributes:
+      label: Anteprima o riferimenti
+      description: Trascina qui GIF, PNG ingranditi o schizzi.

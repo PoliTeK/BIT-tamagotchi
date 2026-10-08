@@ -1,0 +1,36 @@
+name: Bug
+description: Qualcosa non funziona come dovrebbe
+labels: ["bug"]
+body:
+  - type: textarea
+    id: cosa
+    attributes:
+      label: Cosa succede
+      description: Descrivi il problema e cosa ti aspettavi invece.
+    validations:
+      required: true
+  - type: textarea
+    id: passi
+    attributes:
+      label: Come riprodurlo
+      placeholder: |
+        1. Accendo il dispositivo
+        2. Vado su Accordatore
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: versione
+    attributes:
+      label: Versione firmware o commit
+      placeholder: es. v0.2.0 oppure a95c667
+  - type: textarea
+    id: log
+    attributes:
+      label: Log del monitor seriale
+      description: Incolla l'output di `idf.py monitor`, se ce l'hai.
+      render: text
+  - type: textarea
+    id: extra
+    attributes:
+      label: Foto, video o altre informazioni

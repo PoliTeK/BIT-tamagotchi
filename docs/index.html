@@ -1,0 +1,1688 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIT tamagotchi</title>
+<meta name="description" content="BIT è il tamagotchi per chitarristi: il tuo Bit sta bene solo se ti alleni con costanza. Progetto open source di PoliTeK su ESP32-C6.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #FFF8F2;
+  --surface: #FFFFFF;
+  --surface-2: #FFF0E3;
+  --text: #1E1A17;
+  --muted: #6B625B;
+  --line: #EBDCCE;
+  --accent: #FF6700;
+  --accent-ink: #B34700;
+  --on-accent: #1A0B00;
+  --ok: #1E8E4E;
+  --warn: #B87A00;
+  --sick: #D9661A;
+  --bad: #C93434;
+  --checker-a: #F3E7DC;
+  --checker-b: #FFFFFF;
+  --band-ink: #FFFFFF;
+  --shadow: 0 1px 2px rgba(60, 30, 0, .06), 0 8px 24px rgba(60, 30, 0, .08);
+  --radius: 14px;
+  --pixel: "Pixelify Sans", ui-monospace, monospace;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14110F;
+    --surface: #1E1A17;
+    --surface-2: #2A231D;
+    --text: #F5EEE7;
+    --muted: #AB9F94;
+    --line: #3A3129;
+    --accent: #FF7A1F;
+    --accent-ink: #FF9A4D;
+    --ok: #3DD68C;
+    --warn: #F2C14E;
+    --sick: #FF9A4D;
+    --bad: #FF6B6B;
+    --checker-a: #2A231D;
+    --checker-b: #1E1A17;
+    --band-ink: #14110F;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .35);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14110F;
+  --surface: #1E1A17;
+  --surface-2: #2A231D;
+  --text: #F5EEE7;
+  --muted: #AB9F94;
+  --line: #3A3129;
+  --accent: #FF7A1F;
+  --accent-ink: #FF9A4D;
+  --ok: #3DD68C;
+  --warn: #F2C14E;
+  --sick: #FF9A4D;
+  --bad: #FF6B6B;
+  --checker-a: #2A231D;
+  --checker-b: #1E1A17;
+  --band-ink: #14110F;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .35);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+a { color: var(--accent-ink); text-underline-offset: 3px; }
+h1, h2, h3 { font-family: var(--pixel); line-height: 1.15; margin: 0 0 .5em; letter-spacing: .01em; }
+h2 { font-size: clamp(28px, 4vw, 40px); }
+h3 { font-size: 20px; }
+p { margin: 0 0 1em; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+section.block { padding: 72px 0; border-top: 1px solid var(--line); }
+.lead { font-size: 18px; color: var(--muted); max-width: 680px; }
+.eyebrow { font: 600 13px/1 var(--sans); text-transform: uppercase; letter-spacing: .12em; color: var(--accent-ink); margin-bottom: 12px; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+.px { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.x1 { width: 64px; height: 64px; }
+.x2 { width: 128px; height: 128px; }
+.x3 { width: 192px; height: 192px; }
+.x4 { width: 256px; height: 256px; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Header ---------- */
+header.top {
+  position: sticky; top: 0; z-index: 20;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+header.top .wrap { display: flex; align-items: center; gap: 16px; height: 56px; }
+.brand { font: 700 22px var(--pixel); color: var(--text); text-decoration: none; display: flex; align-items: center; gap: 8px; }
+.brand i { width: 14px; height: 14px; background: var(--accent); display: inline-block; }
+nav.links { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
+nav.links::-webkit-scrollbar { display: none; }
+nav.links a { color: var(--muted); text-decoration: none; font-size: 14px; padding: 6px 10px; border-radius: 8px; white-space: nowrap; }
+nav.links a:hover { color: var(--text); background: var(--surface-2); }
+.icon-btn {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 10px;
+  height: 36px; min-width: 36px; padding: 0 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  font-size: 14px; text-decoration: none; color: var(--text);
+}
+.icon-btn:hover { border-color: var(--accent); }
+
+/* ---------- Hero ---------- */
+.hero { padding: 64px 0 72px; }
+.hero .wrap { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: center; }
+.hero h1 { font-size: clamp(32px, 4.4vw, 48px); margin-bottom: 16px; }
+.hero h1 span { color: var(--accent); display: block; font-size: 2.1em; line-height: 1; }
+.hero .lead { font-size: 20px; color: var(--text); }
+.hero .sub { color: var(--muted); margin-bottom: 28px; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 12px;
+  font-weight: 600; text-decoration: none; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer;
+}
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn:hover { transform: translateY(-1px); }
+.hero-bit {
+  justify-self: center; position: relative; padding: 24px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 18%, transparent), transparent);
+}
+.hero-bit .x4 { width: min(320px, 70vw); height: min(320px, 70vw); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.chip { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+
+/* ---------- Cards ---------- */
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 32px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); }
+.card h3 { display: flex; align-items: center; gap: 10px; }
+.card .num { font: 700 14px var(--pixel); color: var(--on-accent); background: var(--accent); width: 26px; height: 26px; display: inline-grid; place-items: center; }
+.card p:last-child { margin-bottom: 0; }
+
+/* ---------- Simulatore ---------- */
+.sim-layout { display: grid; grid-template-columns: auto 1fr; gap: 56px; align-items: start; margin-top: 32px; }
+.device-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.device {
+  position: relative; padding: 14px; border-radius: 54px;
+  background: linear-gradient(160deg, #34343D, #16161B);
+  box-shadow: 0 2px 0 #4A4A55 inset, 0 20px 40px rgba(0, 0, 0, .35);
+}
+@media (min-width: 900px) { .device { zoom: 1.3; } }
+.side-btn {
+  position: absolute; right: -7px; top: 96px; width: 7px; height: 46px; border: 0; padding: 0;
+  border-radius: 0 5px 5px 0; background: #FF6700; cursor: pointer; box-shadow: inset -2px 0 0 rgba(0, 0, 0, .25);
+}
+.side-btn:active { right: -5px; }
+.screen {
+  position: relative; width: 240px; height: 280px; border-radius: 38px; overflow: hidden;
+  background: #0B0B10; color: #F4F1EC; font-family: var(--pixel); font-size: 13px; line-height: 1.25;
+  user-select: none; -webkit-user-select: none; touch-action: pan-y; outline: none;
+}
+.screen:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+.layer { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.sbtn {
+  font: 600 12px var(--pixel); background: #FF6700; color: #1A0B00; border: 0; padding: 6px 12px; cursor: pointer;
+  box-shadow: inset -2px -2px 0 rgba(0, 0, 0, .3), inset 2px 2px 0 rgba(255, 255, 255, .25);
+}
+.sbtn.ghost { background: #2A2A34; color: #F4F1EC; box-shadow: inset -2px -2px 0 rgba(0, 0, 0, .4), inset 2px 2px 0 rgba(255, 255, 255, .08); }
+.sbtn:active { transform: translateY(1px); }
+.tiny { font-size: 11px; color: #9A96A8; margin: 8px 0 0; }
+.sbar {
+  position: absolute; top: 12px; left: 34px; right: 34px; height: 16px; display: flex; align-items: center; justify-content: space-between;
+  font-size: 11px; color: #C9C5D6; z-index: 2;
+}
+.sbar b { color: #F4F1EC; font-weight: 600; }
+.sb-icons { display: flex; gap: 6px; align-items: center; }
+.bt-ico { width: 6px; height: 10px; border: 2px solid #6FA8FF; border-left: 0; border-radius: 0 3px 3px 0; }
+.bat { width: 18px; height: 9px; border: 2px solid #C9C5D6; position: relative; padding: 1px; }
+.bat::after { content: ""; position: absolute; right: -4px; top: 1px; width: 2px; height: 3px; background: #C9C5D6; }
+.bat i { display: block; height: 100%; width: 70%; background: #3DD68C; }
+
+/* avvio */
+.logo { position: absolute; display: flex; flex-direction: column; align-items: center; opacity: 0; transform: scale(.6); transition: opacity .5s, transform .6s cubic-bezier(.2, 1.5, .4, 1); }
+.logo span { font: 700 32px var(--pixel); color: #FF6700; letter-spacing: .08em; }
+.logo small { font-size: 10px; color: #8A86A0; margin-top: 4px; }
+.logo.in { opacity: 1; transform: scale(1); }
+.logo.out { opacity: 0; transform: translateY(-24px); transition: opacity .4s, transform .4s; }
+.bootbit { position: absolute; left: 56px; top: 76px; opacity: 0; transform: scale(0); transition: top .4s; }
+.bootbit.raised { top: 6px; }
+.bootbit.pop { opacity: 1; transform: none; animation: pop .7s steps(7); }
+@keyframes pop { 0% { opacity: 1; transform: scale(0); } 70% { opacity: 1; transform: scale(1.15); } 100% { opacity: 1; transform: scale(1); } }
+
+/* pagine */
+.pages { position: absolute; inset: 0; overflow: hidden; }
+.track { display: flex; width: 960px; height: 100%; transition: transform .32s cubic-bezier(.3, .8, .3, 1); }
+.page { flex: 0 0 240px; height: 100%; padding: 34px 20px 24px; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; }
+.dots { position: absolute; bottom: 11px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; }
+.dots i { width: 6px; height: 6px; background: #3A3A46; }
+.dots i.on { background: #FF6700; }
+.hearts { display: flex; gap: 4px; margin-top: 2px; }
+.hm-state { font-size: 16px; font-weight: 600; }
+.hm-sub, .hint { font-size: 11px; color: #9A96A8; }
+.hint { margin-top: auto; padding-bottom: 6px; }
+
+.ring-wrap { position: relative; width: 136px; height: 136px; display: grid; place-items: center; }
+.ring-wrap svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.ring-bg { fill: none; stroke: #23232C; stroke-width: 8; }
+.ring-fg { fill: none; stroke: #FF6700; stroke-width: 8; stroke-linecap: butt; transition: stroke-dashoffset .3s; }
+.ring-fg.ok { stroke: #3DD68C; }
+.tr-stats { font-size: 13px; }
+.tr-note { font-size: 11px; color: #9A96A8; min-height: 14px; }
+
+.tn-head { display: flex; align-items: center; gap: 8px; height: 64px; }
+.tn-note b { font-size: 36px; line-height: 1; display: block; }
+.tn-note small { font-size: 11px; color: #9A96A8; }
+.tn-status { font-size: 11px; min-height: 14px; color: #C9C5D6; }
+.tn-status.ok { color: #3DD68C; }
+.strings { display: flex; gap: 3px; }
+.strings button { font: 600 11px var(--pixel); width: 26px; height: 22px; border: 0; background: #2A2A34; color: #C9C5D6; cursor: pointer; padding: 0; }
+.strings button.on { background: #FF6700; color: #1A0B00; }
+
+.mgrid { display: grid; grid-template-columns: repeat(8, 22px); grid-auto-rows: 17px; gap: 2px; margin-top: 4px; }
+.mgrid button { border: 0; padding: 0; background: #1E1E27; cursor: pointer; }
+.mgrid button.row0 { background: #24242E; }
+.mgrid button.on { background: #FF6700; }
+.mgrid button.play { box-shadow: inset 0 0 0 2px #F4F1EC; }
+.m-ctrl { display: flex; gap: 4px; margin-top: 6px; }
+.m-ctrl .sbtn { padding: 5px 8px; }
+.m-info { font-size: 11px; color: #9A96A8; }
+.smsg {
+  position: absolute; left: 14px; right: 14px; top: 60px; background: #1C1C24; border: 2px solid #6FA8FF; padding: 10px;
+  font-size: 12px; display: flex; flex-direction: column; gap: 8px; align-items: center; z-index: 3;
+}
+.smsg .row { display: flex; gap: 6px; }
+
+/* procedura guidata */
+.wz-step { font-size: 12px; color: #C9C5D6; }
+.wz-pick { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; }
+.wz-pick span { min-width: 104px; font-size: 14px; font-weight: 600; }
+.wz-nav { display: flex; gap: 8px; }
+
+/* impostazioni */
+.set-list { position: absolute; top: 34px; left: 16px; right: 16px; bottom: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; scrollbar-width: thin; }
+.set-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #1C1C24; border: 0; color: #F4F1EC;
+  font: 12px var(--pixel); padding: 7px 10px; text-align: left; cursor: pointer; min-height: 30px;
+}
+.set-item:hover { background: #262632; }
+.set-item input[type=range] { width: 92px; accent-color: #FF6700; }
+.set-item b { color: #FF6700; font-weight: 600; }
+.set-item.danger { color: #FF8A8A; }
+
+/* pop-up */
+.popup {
+  position: absolute; left: 14px; right: 14px; bottom: 18px; background: #1C1C24; border: 2px solid #FF6700;
+  padding: 12px; text-align: left; font-size: 12px; z-index: 5;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, .5);
+}
+.popup h4 { margin: 0 0 6px; font-size: 14px; color: #FF6700; }
+.popup p { margin: 0 0 6px; }
+.popup .pp-small { color: #9A96A8; font-size: 11px; }
+.pp-actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
+.pp-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.pp-list b { color: #FF9A4D; display: block; }
+.swipe-demo { height: 18px; position: relative; margin-bottom: 6px; }
+.swipe-demo i { position: absolute; top: 3px; left: 50%; width: 12px; height: 12px; background: #F4F1EC; animation: swipe 1.4s steps(10) infinite; }
+@keyframes swipe { 0% { transform: translateX(40px); opacity: 0; } 20% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translateX(-60px); opacity: 0; } }
+
+.sim-ctrl { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.sim-ctrl .btn { padding: 8px 12px; font-size: 14px; }
+.device-caption { font-size: 13px; color: var(--muted); text-align: center; max-width: 300px; margin: 0; }
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 14px; }
+.steps li { position: relative; padding-left: 44px; }
+.steps li::before {
+  counter-increment: s; content: counter(s); position: absolute; left: 0; top: 0;
+  width: 30px; height: 30px; display: grid; place-items: center; font: 700 15px var(--pixel); background: var(--surface-2); border: 1px solid var(--line);
+}
+.steps b { display: block; }
+
+/* ---------- Crea il Bit ---------- */
+.maker { display: grid; grid-template-columns: auto 1fr; gap: 40px; margin-top: 32px; align-items: start; }
+.stage { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+.checker { background: repeating-conic-gradient(var(--checker-a) 0 25%, var(--checker-b) 0 50%) 0 0 / 16px 16px; }
+.stage .big { border-radius: 10px; }
+.layers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 14px; }
+.layers figure { margin: 0; text-align: center; font-size: 11px; color: var(--muted); }
+.layers canvas { width: 100%; height: auto; aspect-ratio: 1; border-radius: 6px; border: 1px solid var(--line); }
+.opt-group { margin-bottom: 18px; }
+.opt-group h3 { font-size: 15px; font-family: var(--sans); font-weight: 600; margin-bottom: 8px; }
+.opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.opt {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 14px;
+}
+.opt[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.opt.swatch { width: 34px; height: 34px; padding: 0; border-radius: 8px; background: var(--c); border: 2px solid transparent; box-shadow: inset 0 0 0 2px var(--surface); }
+.opt.swatch[aria-pressed="true"] { border-color: var(--text); background: var(--c); }
+.note-box { background: var(--surface-2); border-radius: 12px; padding: 14px 16px; font-size: 14px; color: var(--muted); }
+.note-box b { color: var(--text); }
+
+/* ---------- Salute ---------- */
+.health { display: grid; grid-template-columns: auto 1fr; gap: 40px; margin-top: 32px; align-items: center; }
+.health .stage { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 260px; }
+.badge { font: 600 14px var(--sans); padding: 4px 12px; border-radius: 999px; color: var(--band-ink); }
+.badge.ok { background: var(--ok); }
+.badge.tired { background: var(--warn); }
+.badge.sick { background: var(--sick); }
+.badge.dead { background: var(--bad); }
+.slider-row { display: flex; align-items: center; gap: 14px; margin: 8px 0 4px; }
+.slider-row input { flex: 1; accent-color: var(--accent); height: 28px; }
+.slider-row output { font: 700 22px var(--pixel); min-width: 120px; }
+.timeline { position: relative; display: flex; height: 34px; border-radius: 8px; overflow: hidden; margin: 14px 0 6px; font-size: 12px; font-weight: 600; color: var(--band-ink); }
+.timeline span { display: grid; place-items: center; text-align: center; line-height: 1.1; padding: 0 4px; }
+.tl-ok { background: var(--ok); flex: 2; }
+.tl-tired { background: var(--warn); flex: 2; }
+.tl-sick { background: var(--sick); flex: 2; }
+.tl-dead { background: var(--bad); flex: 1; }
+.tl-marker { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--text); box-shadow: 0 0 0 2px var(--bg); transition: left .2s; }
+.ticks { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.rules { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+.rule { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.rule b { font: 700 26px var(--pixel); color: var(--accent-ink); display: block; }
+
+/* ---------- Accordatore ---------- */
+.tuner { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 32px; }
+.tuner-view { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.big-note { font: 700 64px/1 var(--pixel); }
+.big-note sub { font-size: 22px; color: var(--muted); vertical-align: baseline; }
+.hz { color: var(--muted); font-variant-numeric: tabular-nums; }
+.tn-msg { font-weight: 600; min-height: 26px; }
+.tn-msg.ok { color: var(--ok); }
+.gauge { width: 100%; max-width: 340px; }
+.gauge svg { width: 100%; height: auto; display: block; overflow: visible; }
+.g-arc { fill: none; stroke: var(--line); stroke-width: 6; }
+.g-tick { stroke: var(--muted); stroke-width: 2; }
+.g-zone { fill: none; stroke: var(--ok); stroke-width: 10; }
+.g-needle { stroke: var(--accent); stroke-width: 4; stroke-linecap: square; transform-box: view-box; transform-origin: 100px 100px; transition: transform .15s; }
+.g-pivot { fill: var(--text); }
+.g-lbl { fill: var(--muted); font: 600 12px var(--sans); }
+.gauge.ok .g-needle { stroke: var(--ok); }
+.gauge.idle .g-needle { stroke: var(--muted); }
+.screen .gauge { max-width: 196px; }
+.screen .g-arc { stroke: #2E2E3A; }
+.screen .g-tick { stroke: #6A6680; }
+.screen .g-zone { stroke: #3DD68C; }
+.screen .g-needle { stroke: #FF6700; }
+.screen .g-pivot { fill: #F4F1EC; }
+.screen .g-lbl { fill: #9A96A8; }
+.screen .gauge.ok .g-needle { stroke: #3DD68C; }
+.screen .gauge.idle .g-needle { stroke: #55526A; }
+.ctl-label { font-size: 13px; font-weight: 600; color: var(--muted); margin: 14px 0 6px; text-transform: uppercase; letter-spacing: .08em; }
+.ctl-label:first-child { margin-top: 0; }
+.str-btns { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.str-btns .opt { border-radius: 10px; padding: 8px 0; font-family: var(--pixel); font-size: 16px; }
+.mic-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+.mic-err { color: var(--bad); font-size: 14px; }
+
+/* ---------- Hardware, roadmap, contribuisci ---------- */
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 32px; }
+.spec { list-style: none; margin: 0; padding: 0; }
+.spec li { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px dashed var(--line); font-size: 15px; }
+.spec li:last-child { border-bottom: 0; }
+.spec span { color: var(--muted); text-align: right; }
+.missing { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.missing li { padding-left: 16px; border-left: 3px solid var(--line); font-size: 15px; }
+.missing li.crit { border-left-color: var(--bad); }
+.missing b { display: block; }
+.tag { display: inline-block; font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: .06em; padding: 2px 8px; border-radius: 999px; margin-left: 6px; vertical-align: middle; }
+.tag.crit { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
+.tag.prog { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent-ink); }
+.tag.todo { background: var(--surface-2); color: var(--muted); }
+.tag.done { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+.road { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.road li { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; grid-template-columns: 48px 1fr; gap: 4px 12px; }
+.road .ph { font: 700 20px var(--pixel); color: var(--accent-ink); grid-row: span 2; }
+.road b { font-size: 15px; }
+.road span { font-size: 14px; color: var(--muted); }
+.road li.now { border-color: var(--accent); }
+footer { padding: 40px 0 56px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .hero .wrap, .sim-layout, .maker, .health, .tuner, .two { grid-template-columns: 1fr; }
+  .hero .wrap { gap: 8px; }
+  .hero-bit { order: -1; }
+  .grid3 { grid-template-columns: 1fr; }
+  .road { grid-template-columns: 1fr; }
+  .sim-layout { justify-items: center; gap: 32px; }
+  .maker .stage, .health .stage { justify-self: center; }
+}
+@media (max-width: 520px) {
+  section.block { padding: 52px 0; }
+  .rules { grid-template-columns: 1fr; }
+  .stage .big { width: 192px; height: 192px; }
+  .layers { grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .slider-row output { min-width: 96px; font-size: 18px; }
+  .timeline { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  html { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top"><i></i><span>BIT</span></a>
+    <nav class="links" aria-label="Sezioni">
+      <a href="#come">Come funziona</a>
+      <a href="#simulatore">Simulatore</a>
+      <a href="#crea">Crea il Bit</a>
+      <a href="#salute">Salute</a>
+      <a href="#accordatore">Accordatore</a>
+      <a href="#hardware">Hardware</a>
+      <a href="#roadmap">Roadmap</a>
+      <a href="#contribuisci">Contribuisci</a>
+    </nav>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="Cambia tema">◐</button>
+    <a class="icon-btn" href="https://github.com/PoliTeK/BIT-tamagotchi" aria-label="Repository GitHub">GitHub</a>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ================= HERO ================= -->
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">Progetto open source · PoliTeK</div>
+      <h1><span>BIT</span> tamagotchi</h1>
+      <p class="lead">Il tamagotchi per chitarristi: il tuo Bit sta bene solo se ti alleni con costanza.</p>
+      <p class="sub">Suona almeno 30 minuti al giorno con il 70% di note intonate e il Bit è felice. Smetti di allenarti e dopo qualche giorno comincia a stare male. Dentro c'è anche un accordatore e un piccolo compositore di melodie da scambiare via Bluetooth con altri Bit.</p>
+      <div class="cta">
+        <a class="btn primary" href="#simulatore">Prova il simulatore</a>
+        <a class="btn" href="#contribuisci">Contribuisci</a>
+      </div>
+      <div class="chips">
+        <span class="chip">ESP32-C6</span>
+        <span class="chip">Display 1,69" 240×280</span>
+        <span class="chip">Touch e swipe</span>
+        <span class="chip">Microfono + speaker</span>
+        <span class="chip">Bluetooth LE</span>
+      </div>
+    </div>
+    <div class="hero-bit">
+      <canvas id="heroBit" class="px x4" width="64" height="64" role="img" aria-label="Il Bit, una creatura arancione in pixel art"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- ================= COME FUNZIONA ================= -->
+<section class="block" id="come">
+  <div class="wrap">
+    <div class="eyebrow">Come funziona</div>
+    <h2>Allenati, accorda, componi</h2>
+    <p class="lead">Tre sezioni, un solo obiettivo: suonare tutti i giorni. Ci si muove con gli swipe; il tasto laterale apre le Impostazioni.</p>
+    <div class="grid3">
+      <div class="card">
+        <h3><span class="num">1</span>Training</h3>
+        <p>Il microfono ascolta cosa suoni e confronta ogni nota con quella dell'esercizio. Una sessione vale se dura <b>30 minuti</b> con almeno il <b>70%</b> di note intonate (±10 cents). Il Bit balla quando suoni bene e si tura le orecchie quando stoni.</p>
+      </div>
+      <div class="card">
+        <h3><span class="num">2</span>Accordatore</h3>
+        <p>Riconosce la corda suonata, oppure la scegli tu, e una lancetta ti dice se tirare o allentare. Quando la nota è giusta diventa verde e il Bit approva. Preset Standard, Drop D e Half-Step Down.</p>
+      </div>
+      <div class="card">
+        <h3><span class="num">3</span>Musica & Bluetooth</h3>
+        <p>Componi una melodia su una griglia, ascoltala e salvala nel Bit. Due Bit vicini possono scambiarsi una melodia a testa, ma solo se entrambi ne hanno almeno una salvata.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SIMULATORE ================= -->
+<section class="block" id="simulatore">
+  <div class="wrap">
+    <div class="eyebrow">Simulatore</div>
+    <h2>Il Bit, prima ancora del firmware</h2>
+    <p class="lead">Una simulazione del dispositivo alla risoluzione reale del display (240×280). Riproduce il flusso previsto dalle specifiche: accensione, primo avvio guidato e navigazione tra le sezioni.</p>
+    <div class="sim-layout">
+      <div class="device-wrap">
+        <div class="device">
+          <div class="screen" id="screen" tabindex="0" aria-label="Schermo simulato del Bit. Usa le frecce sinistra e destra per cambiare sezione.">
+
+            <div class="layer" id="L-off">
+              <button class="sbtn" id="powerOn" type="button">Accendi</button>
+              <p class="tiny">oppure premi il tasto laterale</p>
+            </div>
+
+            <div class="layer" id="L-boot" hidden>
+              <div class="logo" id="bootLogo"><span>POLITEK</span><small>logo segnaposto</small></div>
+              <canvas class="px x2 bootbit" id="bootBit" width="64" height="64"></canvas>
+            </div>
+
+            <div class="layer" id="L-wizard" hidden>
+              <div class="wz-step" id="wzStep"></div>
+              <canvas class="px x2" id="wzBit" width="64" height="64"></canvas>
+              <div class="wz-pick" id="wzPick">
+                <button class="sbtn ghost" id="wzPrev" type="button" aria-label="Opzione precedente">‹</button>
+                <span id="wzName"></span>
+                <button class="sbtn ghost" id="wzNext" type="button" aria-label="Opzione successiva">›</button>
+              </div>
+              <div class="wz-nav">
+                <button class="sbtn ghost" id="wzBack" type="button">Indietro</button>
+                <button class="sbtn" id="wzOk" type="button">Avanti</button>
+              </div>
+            </div>
+
+            <div class="layer" id="L-main" hidden>
+              <div class="sbar"><span id="sbTime">--:--</span><b id="sbTitle">Home</b><span class="sb-icons"><i class="bt-ico"></i><span class="bat"><i></i></span></span></div>
+              <div class="pages">
+                <div class="track" id="track">
+                  <div class="page">
+                    <canvas class="px x2" id="hmBit" width="64" height="64"></canvas>
+                    <div class="hearts" id="hmHearts"></div>
+                    <div class="hm-state" id="hmState"></div>
+                    <div class="hm-sub" id="hmSub"></div>
+                    <div class="hint">‹ scorri ›</div>
+                  </div>
+                  <div class="page">
+                    <div class="ring-wrap">
+                      <svg viewBox="0 0 136 136" aria-hidden="true"><circle class="ring-bg" cx="68" cy="68" r="62"/><circle class="ring-fg" id="ringFg" cx="68" cy="68" r="62"/></svg>
+                      <canvas class="px x2" id="trBit" width="64" height="64"></canvas>
+                    </div>
+                    <div class="tr-stats"><span id="trMin">0/30 min</span> · <span id="trAcc">precisione –</span></div>
+                    <div class="tr-note" id="trNote">1 secondo = 1 minuto</div>
+                    <button class="sbtn" id="trBtn" type="button">Inizia</button>
+                  </div>
+                  <div class="page">
+                    <div class="tn-head">
+                      <canvas class="px x1" id="tnBit" width="64" height="64"></canvas>
+                      <div class="tn-note"><b id="stNote">A</b><small id="stHz">-- Hz</small></div>
+                    </div>
+                    <div class="gauge" id="stGauge"></div>
+                    <div class="tn-status" id="stStatus"></div>
+                    <div class="strings" id="stStrings"></div>
+                  </div>
+                  <div class="page">
+                    <div class="mgrid" id="mGrid" aria-label="Griglia delle note"></div>
+                    <div class="m-ctrl">
+                      <button class="sbtn" id="mPlay" type="button">Ascolta</button>
+                      <button class="sbtn ghost" id="mSave" type="button">Salva</button>
+                      <button class="sbtn ghost" id="mSwap" type="button">Scambia</button>
+                    </div>
+                    <div class="m-info" id="mInfo"></div>
+                    <div class="smsg" id="mMsg" hidden></div>
+                  </div>
+                </div>
+              </div>
+              <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+            </div>
+
+            <div class="layer" id="L-settings" hidden>
+              <div class="sbar"><span></span><b>Impostazioni</b><span></span></div>
+              <div class="set-list">
+                <button class="set-item" type="button" data-act="bit">Cambia Bit <b>›</b></button>
+                <label class="set-item">Volume <input type="range" id="setVol" min="0" max="100" value="60"></label>
+                <label class="set-item">Luminosità <input type="range" id="setBright" min="25" max="100" value="100"></label>
+                <button class="set-item" type="button" data-act="aon">Always On <b id="aonVal">OFF</b></button>
+                <button class="set-item" type="button" data-act="reboot">Riavvia <b>›</b></button>
+                <button class="set-item" type="button" data-act="off">Spegni <b>›</b></button>
+                <button class="set-item danger" type="button" data-act="reset">Reset del Bit <b>›</b></button>
+              </div>
+            </div>
+
+            <div class="popup" id="popup" hidden role="dialog" aria-live="polite">
+              <h4 id="ppTitle"></h4>
+              <div id="ppBody"></div>
+              <div class="pp-actions" id="ppActions"></div>
+            </div>
+          </div>
+          <button class="side-btn" id="sideBtn" type="button" aria-label="Tasto laterale: apre e chiude le Impostazioni"></button>
+        </div>
+        <p class="device-caption">Trascina sullo schermo (o usa ← →) per cambiare sezione. Il tasto arancione sul lato apre le Impostazioni.</p>
+        <div class="sim-ctrl">
+          <button class="btn" id="replayBtn" type="button">Rivedi il primo avvio</button>
+        </div>
+      </div>
+      <div>
+        <ol class="steps">
+          <li><b>Accensione</b>Entra il logo Politek, poi sfuma e compare il Bit di base, neutro.</li>
+          <li><b>Pop-up 1: crea il tuo Bit</b>Scegli in ordine colore, bocca, occhi, primo e secondo accessorio, poi conferma.</li>
+          <li><b>Pop-up 2: come muoversi</b>Un mini tutorial: per andare avanti devi davvero fare uno swipe.</li>
+          <li><b>Pop-up 3: le sezioni</b>Panoramica di Training, Accordatore e Musica & Bluetooth.</li>
+          <li><b>Uso quotidiano</b>Home con lo stato del Bit, poi Training (accelerato: 1 secondo = 1 minuto), Accordatore (collegato alla demo più sotto) e Musica, con salvataggio e scambio simulato.</li>
+        </ol>
+        <p class="note-box" style="margin-top:24px"><b>Nota.</b> Grafica, colori e testi sono segnaposto: gli asset definitivi li disegna il designer seguendo la <a href="https://github.com/PoliTeK/BIT-tamagotchi/blob/main/docs/DESIGN_ASSETS.md">guida per il designer</a>. Il simulatore serve per discutere il flusso, non l'aspetto finale.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CREA IL BIT ================= -->
+<section class="block" id="crea">
+  <div class="wrap">
+    <div class="eyebrow">Personalizzazione</div>
+    <h2>Crea il tuo Bit</h2>
+    <p class="lead">Il Bit non è un disegno unico ma una pila di livelli che il firmware compone in tempo reale. Le scelte valgono anche per il simulatore.</p>
+    <div class="maker">
+      <div class="stage">
+        <canvas class="px x4 big checker" id="mkBit" width="64" height="64" role="img" aria-label="Anteprima del Bit personalizzato"></canvas>
+        <div class="layers" aria-label="Livelli del Bit">
+          <figure><canvas class="px checker" id="lyBody" width="64" height="64"></canvas>corpo</figure>
+          <figure><canvas class="px checker" id="lyEyes" width="64" height="64"></canvas>occhi</figure>
+          <figure><canvas class="px checker" id="lyMouth" width="64" height="64"></canvas>bocca</figure>
+          <figure><canvas class="px checker" id="lyAcc1" width="64" height="64"></canvas>acc. 1</figure>
+          <figure><canvas class="px checker" id="lyAcc2" width="64" height="64"></canvas>acc. 2</figure>
+        </div>
+      </div>
+      <div>
+        <div class="opt-group"><h3>Colore</h3><div class="opts" id="oColor"></div></div>
+        <div class="opt-group"><h3>Bocca</h3><div class="opts" id="oMouth"></div></div>
+        <div class="opt-group"><h3>Occhi</h3><div class="opts" id="oEyes"></div></div>
+        <div class="opt-group"><h3>Accessorio 1 · testa</h3><div class="opts" id="oAcc1"></div></div>
+        <div class="opt-group"><h3>Accessorio 2 · corpo</h3><div class="opts" id="oAcc2"></div></div>
+        <div class="opt-group"><h3>Espressione (anteprima)</h3><div class="opts" id="oExpr"></div></div>
+        <p class="note-box"><b>Per il designer:</b> il corpo usa una rampa di tre tonalità segnaposto che il firmware sostituisce con il colore scelto. Occhi e bocca esistono in ogni stile per ogni espressione e si agganciano a punti di ancoraggio che seguono le animazioni del corpo.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SALUTE ================= -->
+<section class="block" id="salute">
+  <div class="wrap">
+    <div class="eyebrow">Salute</div>
+    <h2>Se non suoni, il Bit sta male</h2>
+    <p class="lead">Lo stato del Bit dipende dai giorni passati dall'ultima sessione valida. Sposta il cursore per vedere cosa succede.</p>
+    <div class="health">
+      <div class="stage">
+        <canvas class="px x3" id="hlBit" width="64" height="64" role="img" aria-label="Il Bit nello stato di salute selezionato"></canvas>
+        <span class="badge ok" id="hlBadge">Sta bene</span>
+      </div>
+      <div>
+        <label for="daysIn" class="ctl-label">Giorni senza allenamento</label>
+        <div class="slider-row">
+          <input type="range" id="daysIn" min="0" max="7" step="1" value="1">
+          <output id="daysOut" for="daysIn">1 giorno</output>
+        </div>
+        <div class="timeline" aria-hidden="true">
+          <span class="tl-ok">sta bene</span>
+          <span class="tl-tired">stanco</span>
+          <span class="tl-sick">sta male</span>
+          <span class="tl-dead">morto</span>
+          <i class="tl-marker" id="tlMarker"></i>
+        </div>
+        <div class="ticks"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7+</span></div>
+        <p class="small muted" style="margin-top:10px">Allenandosi si guadagnano punti per comprare accessori al Bit. Se il Bit muore perde tutti i punti, ma non sparisce: si può ripartire.</p>
+        <div class="rules">
+          <div class="rule"><b>30 min</b>al giorno: i minuti si sommano, come i passi di un contapassi</div>
+          <div class="rule"><b>≥ 70%</b>note intonate, entro ±10 cents dalla nota target</div>
+        </div>
+        <div class="cta" style="margin-top:16px">
+          <button class="btn primary" id="healBtn" type="button">Completa una sessione valida</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ACCORDATORE ================= -->
+<section class="block" id="accordatore">
+  <div class="wrap">
+    <div class="eyebrow">Accordatore</div>
+    <h2>Prova l'accordatore</h2>
+    <p class="lead">Simula una corda stonata con il cursore, oppure attiva il microfono e suona davvero: la pagina usa l'algoritmo YIN, lo stesso previsto per il firmware.</p>
+    <div class="tuner">
+      <div class="stage tuner-view">
+        <canvas class="px x2" id="tvBit" width="64" height="64" role="img" aria-label="Il Bit che reagisce all'intonazione"></canvas>
+        <div class="big-note" id="tvNote" aria-live="polite">A<sub>2</sub></div>
+        <div class="hz" id="tvHz">110,0 Hz</div>
+        <div class="gauge" id="tvGauge"></div>
+        <div class="tn-msg" id="tvMsg">Suona una corda</div>
+      </div>
+      <div>
+        <div class="ctl-label">Accordatura</div>
+        <div class="opts" id="tPreset"></div>
+        <div class="ctl-label">Corda</div>
+        <div class="str-btns" id="tStrings"></div>
+        <div class="ctl-label">Rilevamento</div>
+        <div class="opts" id="tMode"></div>
+        <div id="simBox">
+          <label class="ctl-label" for="tCents" style="display:block;margin-top:14px">Simula l'intonazione</label>
+          <div class="slider-row">
+            <input type="range" id="tCents" min="-50" max="50" step="1" value="-18">
+            <output id="tCentsOut" for="tCents">-18 cents</output>
+          </div>
+        </div>
+        <div class="mic-row">
+          <button class="btn primary" id="micBtn" type="button">Usa il microfono</button>
+          <span class="small muted">L'audio resta nel browser, non viene inviato da nessuna parte.</span>
+        </div>
+        <p class="mic-err" id="micErr" hidden></p>
+        <p class="note-box" style="margin-top:16px">Sul dispositivo la stessa logica gira in virgola fissa, perché l'ESP32-C6 non ha un'unità di calcolo in virgola mobile. La soglia per il verde qui è ±5 cents.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= HARDWARE ================= -->
+<section class="block" id="hardware">
+  <div class="wrap">
+    <div class="eyebrow">Hardware</div>
+    <h2>Waveshare ESP32-C6-Touch-LCD-1.69</h2>
+    <p class="lead">Una scheda compatta che ha già quasi tutto: display touch, microfono, codec audio, amplificatore, orologio e caricatore per la batteria.</p>
+    <div class="two">
+      <div class="card">
+        <h3>Sulla scheda</h3>
+        <ul class="spec">
+          <li>Microcontrollore <span>ESP32-C6, RISC-V 160 MHz, 512 KB SRAM</span></li>
+          <li>Memoria <span>16 MB di flash</span></li>
+          <li>Display <span>ST7789V2 1,69" 240×280, RGB565</span></li>
+          <li>Touch <span>CST816T capacitivo, gesti</span></li>
+          <li>Audio <span>codec ES8311, microfono, ampli 3 W</span></li>
+          <li>Radio <span>Bluetooth LE 5, Wi-Fi 6</span></li>
+          <li>Orologio <span>RTC PCF85063</span></li>
+          <li>Sensori <span>IMU QMI8658</span></li>
+          <li>Alimentazione <span>caricatore LiPo ETA6098</span></li>
+          <li>Pulsanti <span>PWR, BOOT, RST, tasto laterale</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Cosa manca</h3>
+        <ul class="missing">
+          <li class="crit"><b>Ingresso per la chitarra <span class="tag crit">critico</span></b>Una chitarra elettrica senza ampli si sente poco. Si parte con il microfono, ma serviranno un pickup piezo a clip o un ingresso jack con preamplificatore.</li>
+          <li><b>Speaker</b>4–8 Ω, fino a 3 W, connettore MX1.25.</li>
+          <li><b>Batteria</b>LiPo 3,7 V con connettore MX1.25, circa 500–1000 mAh.</li>
+          <li><b>Case</b>Da stampare in 3D, con fori per microfono e speaker e accesso ai tasti.</li>
+          <li><b>Ora di riserva</b>L'orologio non ha una pila tampone: se la batteria si scarica del tutto, il firmware deve chiedere di nuovo l'ora.</li>
+        </ul>
+        <p class="small" style="margin:16px 0 0"><a href="https://github.com/PoliTeK/BIT-tamagotchi/blob/main/docs/HARDWARE.md">Dettagli e lista della spesa →</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ROADMAP ================= -->
+<section class="block" id="roadmap">
+  <div class="wrap">
+    <div class="eyebrow">Roadmap</div>
+    <h2>Un pezzo alla volta</h2>
+    <p class="lead">Il firmware cresce per fasi. Ognuna si chiude con una demo da caricare sulla scheda.</p>
+    <ol class="road">
+      <li class="now"><span class="ph">F0</span><b>Fondamenta <span class="tag prog">demo pronta</span></b><span>Display, touch, tasti, batteria, LVGL, CI. Una demo di sette pagine da provare sulla scheda.</span></li>
+      <li><span class="ph">F1</span><b>Pipeline degli asset <span class="tag todo">da fare</span></b><span>Da Aseprite/PNG al firmware, Bit a livelli con cambio colore.</span></li>
+      <li><span class="ph">F2</span><b>Avvio e navigazione <span class="tag todo">da fare</span></b><span>Logo, comparsa del Bit, Home, swipe, Impostazioni base.</span></li>
+      <li><span class="ph">F3</span><b>Onboarding <span class="tag todo">da fare</span></b><span>Procedura guidata, tre pop-up, salvataggio delle scelte.</span></li>
+      <li><span class="ph">F4</span><b>Tempo e salute <span class="tag todo">da fare</span></b><span>Orologio, stati di salute, risparmio energetico.</span></li>
+      <li><span class="ph">F5</span><b>Accordatore <span class="tag todo">da fare</span></b><span>Microfono, YIN in virgola fissa, preset. Può partire in parallelo.</span></li>
+      <li><span class="ph">F6</span><b>Training <span class="tag todo">da fare</span></b><span>Esercizi, precisione, reazioni del Bit, sessioni valide.</span></li>
+      <li><span class="ph">F7</span><b>Musica <span class="tag todo">da fare</span></b><span>Sintetizzatore, editor delle melodie, libreria.</span></li>
+      <li><span class="ph">F8</span><b>Scambio Bluetooth <span class="tag todo">da fare</span></b><span>Ricerca dei Bit vicini, conferma 1:1, scambio.</span></li>
+      <li><span class="ph">F9</span><b>Versione 1.0 <span class="tag todo">da fare</span></b><span>Batteria, consumi, rifinitura, release.</span></li>
+    </ol>
+    <p style="margin-top:20px"><a href="https://github.com/PoliTeK/BIT-tamagotchi/blob/main/docs/ROADMAP.md">Roadmap completa con le checklist →</a></p>
+  </div>
+</section>
+
+<!-- ================= CONTRIBUISCI ================= -->
+<section class="block" id="contribuisci">
+  <div class="wrap">
+    <div class="eyebrow">Contribuisci</div>
+    <h2>Serve una mano</h2>
+    <p class="lead">BIT è open source: codice sotto GPL-3.0, grafica e suoni sotto CC BY-SA 4.0. Ci sono cose da fare per tre tipi di persone.</p>
+    <div class="grid3">
+      <div class="card">
+        <h3>Sviluppatori</h3>
+        <p>C, ESP-IDF, LVGL, DSP audio, Bluetooth LE. La logica pura (salute, rilevamento delle note, formato delle melodie) si sviluppa e si testa anche senza la scheda.</p>
+        <p><a href="https://github.com/PoliTeK/BIT-tamagotchi/blob/main/CONTRIBUTING.md">Come contribuire →</a></p>
+      </div>
+      <div class="card">
+        <h3>Designer</h3>
+        <p>Pixel art per il Bit, le sue espressioni, gli accessori e l'interfaccia, più qualche suono. La guida spiega passo passo come disegnare ed esportare, con la lista dei file da consegnare.</p>
+        <p><a href="https://github.com/PoliTeK/BIT-tamagotchi/blob/main/docs/DESIGN_ASSETS.md">Guida per il designer →</a></p>
+      </div>
+      <div class="card">
+        <h3>Chitarristi</h3>
+        <p>Prova accordatore e allenamento con la tua chitarra e raccontaci cosa funziona e cosa no. Ci sono anche domande aperte sul gameplay.</p>
+        <p><a href="https://github.com/PoliTeK/BIT-tamagotchi/blob/main/docs/SPECIFICHE.md">Specifiche e domande aperte →</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Un progetto <b>PoliTeK</b> · <a href="https://github.com/PoliTeK/BIT-tamagotchi">github.com/PoliTeK/BIT-tamagotchi</a></span>
+    <span>Codice GPL-3.0 · Asset CC BY-SA 4.0 · Il logo Politek è un marchio riservato</span>
+  </div>
+</footer>
+
+<script>
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('bit.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('bit.' + k, JSON.stringify(v)); } catch (e) { /* storage non disponibile */ } },
+};
+const bus = {};
+const on = (k, f) => (bus[k] = bus[k] || []).push(f);
+const emit = k => (bus[k] || []).forEach(f => f());
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= Dati del Bit (segnaposto) ================= */
+
+// Sagoma del corpo ricavata da assets/BIT_image.png: [riga, x iniziale, x finale].
+const BODY = [[13,17,20],[14,16,21],[15,16,21],[16,16,22],[17,16,23],[18,16,27],[19,16,36],[20,16,39],[21,16,41],[22,16,42],[23,16,43],[24,16,44],[25,16,45],[26,16,45],[27,16,46],[28,16,46],[29,16,46],[30,16,47],[31,16,47],[32,16,47],[33,16,47],[34,16,47],[35,16,47],[36,16,47],[37,16,47],[38,16,47],[39,16,47],[40,17,46],[41,17,46],[42,17,46],[43,18,45],[44,18,45],[45,19,44],[46,20,43],[47,21,42],[48,22,41],[49,24,39],[50,27,36]];
+const EYE_L = [31, 31], EYE_R = [40, 31], MOUTH_AT = [35, 40];
+
+// Rampe di colore: [chiaro, base, ombra]
+const COLORS = [
+  { name: 'Arancione', ramp: ['#FF9A4D', '#FF6700', '#C94F00'] },
+  { name: 'Rosso',     ramp: ['#FF7B7B', '#E5383B', '#A4161A'] },
+  { name: 'Rosa',      ramp: ['#FFB3D9', '#FF66B3', '#C2457F'] },
+  { name: 'Viola',     ramp: ['#B79CFF', '#7B4DFF', '#5229C2'] },
+  { name: 'Blu',       ramp: ['#7FB0FF', '#2F6BFF', '#1D45B3'] },
+  { name: 'Ciano',     ramp: ['#7FF0E8', '#18C8C0', '#0E8C86'] },
+  { name: 'Verde',     ramp: ['#A6E878', '#4CB944', '#2E7D32'] },
+  { name: 'Giallo',    ramp: ['#FFEB8A', '#FFC914', '#C99700'] },
+];
+const PAL = { k: '#1D1D1F', w: '#FFFFFF', r: '#E5383B', R: '#FF9A9A', y: '#FFC914', Y: '#FFF3B0', p: '#FF66B3', g: '#9AA0A6', G: '#5F6368', b: '#8B5A2B', m: '#7B4DFF', c: '#18C8C0', C: '#0E8C86' };
+
+const EYES = [
+  { name: 'Anelli',  bmp: ['.ww.', 'w..w', 'w..w', 'w..w', '.ww.'] },
+  { name: 'Pieni',   bmp: ['.www.', 'wwwww', 'wwkkw', 'wwkkw', '.www.'] },
+  { name: 'Puntini', bmp: ['kk', 'kk'] },
+  { name: 'Grandi',  bmp: ['.kkk.', 'kwkkk', 'kkkkk', 'kkkkk', '.kkk.'] },
+  { name: 'Furbi',   bmp: ['kkkkk', '.wwk.', '..kk.'] },
+];
+const EYE_X = {
+  happy:   ['..k..', '.k.k.', 'k...k'],
+  closed:  ['kkkkk'],
+  sad:     ['...kk', '.kk..', 'k....'],
+  tired:   ['kkkkk', '.wkw.'],
+  dead:    ['k...k', '.k.k.', '..k..', '.k.k.', 'k...k'],
+  squeeze: ['k...', '.kk.', '...k', '.kk.', 'k...'],
+  dot:     ['kk', 'kk'],
+};
+const MOUTHS = [
+  { name: 'Sorrisetto', bmp: ['w..w', '.ww.'] },
+  { name: 'Sorriso',    bmp: ['k.....k', '.kkkkk.'] },
+  { name: 'Stupita',    bmp: ['.kk.', 'k..k', '.kk.'] },
+  { name: 'Linguaccia', bmp: ['kkkkk', '.krk.', '..r..'] },
+  { name: 'Dentini',    bmp: ['kkkkkk', '.wkkw.'] },
+];
+const MOUTH_X = {
+  happy:  ['kkkkkk', 'krrrrk', '.kkkk.'],
+  sad:    ['.kkkk.', 'k....k'],
+  flat:   ['kkkkk'],
+  zigzag: ['k.k.k.', '.k.k.k'],
+  wavy:   ['..kk', 'kk..'],
+  dead:   ['kkkkk', '..rr.'],
+};
+const GUITAR = ['...gg....', '...gg....', '....b....', '....b....', '....b....', '....b....', '....b....', '....b....', '..rrbrr..', '.rrrrrrr.', 'rrrrkrrrr', 'rrrkkkrrr', '.rrrkrrr.', '..rrrrr..', '.rrrrrrr.', 'rrrrrrrrr', 'rrrrrrrrr', '.rrrrrrr.', '..rrrrr..'];
+const ACC1 = [
+  { name: 'Nessuno' },
+  { name: 'Cappellino', bmp: ['...rrrrr.....', '..rrrrrrr....', '.rRrrrrrrr...', '.rrrrrrrrrrrr'], at: [26, 15] },
+  { name: 'Corona',     bmp: ['y...y...y', 'yy.yyy.yy', 'yyyyyyyyy', 'yryyYyyry', 'yyyyyyyyy'], at: [27, 14] },
+  { name: 'Fiocco',     bmp: ['pp...pp', 'pppkppp', 'pp...pp'], at: [28, 16] },
+  { name: 'Cresta',     bmp: ['m...m...m', 'mm.mm.mmm', 'mmmmmmmmm'], at: [26, 16] },
+  { name: 'Antenna',    bmp: ['.r.', 'rRr', '.r.', '.k.', '.k.', '.k.', '.k.', '.k.'], at: [33, 11] },
+];
+const ACC2 = [
+  { name: 'Nessuno' },
+  { name: 'Chitarra',  bmp: GUITAR, at: [45, 30] },
+  { name: 'Sciarpa',   draw: P => { for (const [y, a, b] of BODY) if (y === 41 || y === 42) for (let x = a; x <= b; x++) P(x, y, (x + y) % 4 < 2 ? 'c' : 'C'); blit(P, ['cC', 'Cc', 'cC', 'Cc', 'cC'], 22, 43); } },
+  { name: 'Papillon',  bmp: ['rr...rr', 'rrrkrrr', 'rr...rr'], at: [32, 44] },
+  { name: 'Plettro',   bmp: ['k.........k', '.k.......k.', '..k.....k..', '...kyyyk...', '....yyy....', '.....y.....'], at: [29, 40] },
+  { name: 'Occhiali',  bmp: ['kkkkkkkkkkkkkkkk', '.kkkkkk..kkkkkk.', '.kgkkkk..kgkkkk.', '..kkkk....kkkk..'], at: [28, 29] },
+];
+const DEFAULT_LOOK = { color: 0, mouth: 0, eyes: 0, acc1: 0, acc2: 0 };
+
+const NOTE_G = ['..mm', '..m.m', '..m..', 'mmm..', 'mmm..'];
+const HEART_G = ['.r.r.', 'rrrrr', 'rrrrr', '.rrr.', '..r..'];
+const QMARK_G = ['.nnn.', 'n...n', '...n.', '..n..', '.....', '..n..'];
+const ZED_G = ['nnnn', '..n.', '.n..', 'nnnn'];
+const HALO_G = ['.yyyyyyyy.', 'y........y', '.yyyyyyyy.'];
+const STAR_G = ['..y..', '.yYy.', 'yYYYy', '.yYy.', '..y..'];
+const HAND_G = ['.22.', '2222', '2223', '2223', '.33.'];
+
+/* ================= Disegno ================= */
+
+function blit(P, bmp, x, y, mirror) {
+  const w = Math.max(...bmp.map(r => r.length));
+  bmp.forEach((row, j) => {
+    for (let i = 0; i < w; i++) {
+      const ch = row[mirror ? w - 1 - i : i];
+      if (ch && ch !== '.') P(x + i, y + j, ch);
+    }
+  });
+}
+function blitC(P, bmp, cx, cy, mirror) {
+  const w = Math.max(...bmp.map(r => r.length));
+  blit(P, bmp, cx - Math.floor(w / 2), cy - Math.floor(bmp.length / 2), mirror);
+}
+function mix(a, b, t) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const ch = s => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t);
+  return '#' + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1);
+}
+function face(look, e) {
+  const eye = EYES[look.eyes].bmp, mouth = MOUTHS[look.mouth].bmp;
+  switch (e) {
+    case 'happy': case 'approve': return [EYE_X.happy, EYE_X.happy, MOUTH_X.happy];
+    case 'disturbed': return [EYE_X.squeeze, EYE_X.squeeze, MOUTH_X.zigzag];
+    case 'confused': return [eye, EYE_X.dot, MOUTH_X.wavy];
+    case 'tired': return [EYE_X.tired, EYE_X.tired, MOUTH_X.flat];
+    case 'sick': return [EYE_X.sad, EYE_X.sad, MOUTH_X.sad];
+    case 'dead': return [EYE_X.dead, EYE_X.dead, MOUTH_X.dead];
+    case 'blink': return [EYE_X.closed, EYE_X.closed, mouth];
+    default: return [eye, eye, mouth];
+  }
+}
+
+// Disegna il Bit su un canvas 64x64. expr: neutral, happy, approve, disturbed, confused, tired, sick, dead.
+function drawBit(cv, look, expr, t, opt = {}) {
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, 64, 64);
+  const only = opt.only || null, show = k => !only || only === k;
+  let ramp = COLORS[look.color].ramp;
+  if (expr === 'dead') ramp = ['#D6D6D6', '#A3A3A3', '#727272'];
+  else if (expr === 'sick') ramp = ramp.map(c => mix(c, '#7E9A6A', .55));
+  else if (expr === 'tired') ramp = ramp.map(c => mix(c, '#8A8A8A', .3));
+
+  const ph = t / 1000;
+  let dx = 0, dy = 0;
+  if (expr === 'neutral') dy = Math.floor(ph * 2) % 2;
+  else if (expr === 'happy' || expr === 'approve') { dy = -Math.round(Math.abs(Math.sin(ph * Math.PI * 2.5)) * 3); dx = Math.round(Math.sin(ph * Math.PI * 1.25)); }
+  else if (expr === 'disturbed') dx = Math.floor(ph * 12) % 2 ? 1 : -1;
+  else if (expr === 'sick') dx = Math.floor(ph * 3) % 4 === 0 ? 1 : 0;
+  else if (expr === 'tired') dy = Math.floor(ph * .8) % 2;
+
+  const ink = opt.ink || '#1D1D1F';
+  const color = ch => ch === '1' ? ramp[0] : ch === '2' ? ramp[1] : ch === '3' ? ramp[2] : ch === 'n' ? ink : PAL[ch];
+  let ox = dx, oy = dy;
+  const P = (x, y, ch) => { const c = color(ch); if (!c) return; ctx.fillStyle = c; ctx.fillRect(x + ox, y + oy, 1, 1); };
+
+  if (show('body')) {
+    for (const [y, a, b] of BODY) {
+      for (let x = a; x <= b; x++) {
+        let ch = '2';
+        if (x >= b - 1 || y >= 48) ch = '3';
+        else if ((y >= 20 && y <= 22 && x >= 18 && x <= 20) || (y >= 14 && y <= 15 && x === 17)) ch = '1';
+        P(x, y, ch);
+      }
+    }
+    if (expr === 'disturbed') { blit(P, HAND_G, 12, 26); blit(P, HAND_G, 48, 26, true); }
+  }
+
+  let e = expr;
+  if ((e === 'neutral') && t % 3200 < 160) e = 'blink';
+  const [el, er, mo] = face(look, e);
+  if (show('eyes')) { blitC(P, el, EYE_L[0], EYE_L[1]); blitC(P, er, EYE_R[0], EYE_R[1], true); }
+  if (show('mouth')) blitC(P, mo, MOUTH_AT[0], MOUTH_AT[1]);
+  for (const [key, list] of [['acc1', ACC1], ['acc2', ACC2]]) {
+    if (!show(key)) continue;
+    const a = list[look[key]];
+    if (a.draw) a.draw(P);
+    else if (a.bmp) blit(P, a.bmp, a.at[0], a.at[1]);
+  }
+
+  if (only) return;
+  // Effetti attorno al Bit, non seguono il movimento del corpo.
+  ox = 0; oy = 0;
+  const f = Math.floor(ph * 6);
+  if (expr === 'happy') { blit(P, NOTE_G, 50, 12 - (f % 6)); blit(P, NOTE_G, 8, 18 - ((f + 3) % 6)); }
+  if (expr === 'approve') { blit(P, HEART_G, 50, 10 - (f % 5)); blit(P, STAR_G, 8, 16 + (f % 2)); }
+  if (expr === 'confused') blit(P, QMARK_G, 47, 8 + (f % 2));
+  if (expr === 'tired') blit(P, ZED_G, 47, 10 - (Math.floor(ph * 2) % 4));
+  if (expr === 'dead') blit(P, HALO_G, 23, 6 + (Math.floor(ph * 2) % 2));
+}
+
+/* ================= Stato condiviso ================= */
+
+const state = {
+  look: Object.assign({}, DEFAULT_LOOK, store.get('look', {})),
+  days: store.get('days', 1),
+  onboarded: store.get('onboarded', false),
+  reaction: null,
+};
+function setLook(look) { state.look = look; store.set('look', look); emit('look'); }
+function setDays(d) { state.days = d; store.set('days', d); emit('days'); }
+function health(days) {
+  if (days <= 2) return { key: 'ok', label: 'Sta bene', expr: 'neutral', hearts: 3 };
+  if (days < 4) return { key: 'tired', label: 'È stanco', expr: 'tired', hearts: 2 };
+  if (days < 6) return { key: 'sick', label: 'Sta male', expr: 'sick', hearts: 1 };
+  return { key: 'dead', label: 'È morto, punti persi', expr: 'dead', hearts: 0 };
+}
+function react(expr, ms) { state.reaction = { expr, until: performance.now() + ms }; }
+function simExpr() {
+  const r = state.reaction;
+  if (r && performance.now() < r.until) return r.expr;
+  return health(state.days).expr;
+}
+
+/* ================= Ciclo di animazione ================= */
+
+const views = [];
+const addView = (cv, expr, opt = {}) => views.push({ cv, expr, opt });
+let pageInk = '#1D1D1F';
+const readInk = () => { pageInk = getComputedStyle(document.documentElement).getPropertyValue('--text').trim() || '#1D1D1F'; };
+let lastTick = -1;
+function frame(now) {
+  const tick = Math.floor(now / 100);
+  if (tick !== lastTick) {
+    lastTick = tick;
+    const t = reduceMotion ? 1000 : now;
+    for (const v of views) {
+      if (v.cv.offsetParent === null) continue;
+      const o = typeof v.opt === 'function' ? v.opt() : v.opt;
+      drawBit(v.cv, o.look || state.look, v.expr(), t, Object.assign({ ink: o.screen ? '#F4F1EC' : pageInk }, o));
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ================= Tema ================= */
+
+(function theme() {
+  const saved = store.get('theme', null);
+  if (saved) document.documentElement.dataset.theme = saved;
+  $('#themeBtn').addEventListener('click', () => {
+    const dark = getComputedStyle(document.documentElement).colorScheme.includes('dark');
+    const next = dark ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    store.set('theme', next);
+    readInk();
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readInk);
+  readInk();
+})();
+
+/* ================= Hero ================= */
+
+addView($('#heroBit'), () => (Math.floor(performance.now() / 1000) % 6 >= 4 ? 'happy' : 'neutral'));
+
+/* ================= Crea il Bit ================= */
+
+let previewExpr = 'neutral';
+function optionGroup(el, key, list, swatch) {
+  list.forEach((o, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'opt' + (swatch ? ' swatch' : '');
+    if (swatch) { b.style.setProperty('--c', o.ramp[1]); b.title = o.name; b.setAttribute('aria-label', o.name); }
+    else b.textContent = o.name;
+    b.addEventListener('click', () => setLook(Object.assign({}, state.look, { [key]: i })));
+    el.append(b);
+  });
+  const sync = () => [...el.children].forEach((b, i) => b.setAttribute('aria-pressed', String(state.look[key] === i)));
+  on('look', sync);
+  sync();
+}
+optionGroup($('#oColor'), 'color', COLORS, true);
+optionGroup($('#oMouth'), 'mouth', MOUTHS);
+optionGroup($('#oEyes'), 'eyes', EYES);
+optionGroup($('#oAcc1'), 'acc1', ACC1);
+optionGroup($('#oAcc2'), 'acc2', ACC2);
+(function exprChips() {
+  const el = $('#oExpr');
+  const list = [['neutral', 'Neutra'], ['happy', 'Felice'], ['approve', 'Approva'], ['disturbed', 'Disturbata'], ['confused', 'Confusa'], ['tired', 'Stanca'], ['sick', 'Malata'], ['dead', 'Morta']];
+  list.forEach(([k, label]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'opt'; b.textContent = label;
+    b.addEventListener('click', () => { previewExpr = k; sync(); });
+    el.append(b);
+  });
+  const sync = () => [...el.children].forEach((b, i) => b.setAttribute('aria-pressed', String(list[i][0] === previewExpr)));
+  sync();
+})();
+addView($('#mkBit'), () => previewExpr);
+[['#lyBody', 'body'], ['#lyEyes', 'eyes'], ['#lyMouth', 'mouth'], ['#lyAcc1', 'acc1'], ['#lyAcc2', 'acc2']]
+  .forEach(([id, only]) => addView($(id), () => previewExpr, { only }));
+
+/* ================= Salute ================= */
+
+const daysLabel = d => d === 0 ? 'oggi' : d === 1 ? '1 giorno' : (d >= 7 ? '7+ giorni' : d + ' giorni');
+function renderHealth() {
+  const h = health(state.days);
+  $('#daysIn').value = state.days;
+  $('#daysOut').textContent = daysLabel(state.days);
+  const badge = $('#hlBadge');
+  badge.className = 'badge ' + h.key;
+  badge.textContent = h.label;
+  $('#tlMarker').style.left = (Math.min(state.days, 7) / 7 * 100) + '%';
+}
+$('#daysIn').addEventListener('input', e => setDays(Number(e.target.value)));
+$('#healBtn').addEventListener('click', () => { setDays(0); react('happy', 2500); });
+on('days', renderHealth);
+renderHealth();
+addView($('#hlBit'), () => simExpr());
+
+/* ================= Accordatore ================= */
+
+const PRESETS = [
+  { name: 'Standard', midi: [40, 45, 50, 55, 59, 64] },
+  { name: 'Drop D', midi: [38, 45, 50, 55, 59, 64] },
+  { name: 'Half-Step Down', midi: [39, 44, 49, 54, 58, 63], flat: true },
+];
+const SHARP = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const FLAT = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+const pitchClass = (m, flat) => (flat ? FLAT : SHARP)[((m % 12) + 12) % 12];
+const octave = m => Math.floor(m / 12) - 1;
+
+const tn = { preset: 0, string: 1, auto: true, mic: false, simCents: -18, freq: null, cents: null, target: 45 };
+
+function tunerCompute(f) {
+  const P = PRESETS[tn.preset];
+  if (f && tn.mic && tn.auto) {
+    let best = 0, bestD = Infinity;
+    P.midi.forEach((m, i) => { const d = Math.abs(1200 * Math.log2(f / mtof(m))); if (d < bestD) { bestD = d; best = i; } });
+    tn.string = best;
+  }
+  tn.target = P.midi[tn.string];
+  tn.freq = f;
+  tn.cents = f ? 1200 * Math.log2(f / mtof(tn.target)) : null;
+  emit('tuner');
+}
+function simUpdate() {
+  if (tn.mic) { tunerCompute(tn.freq); return; }
+  tunerCompute(mtof(PRESETS[tn.preset].midi[tn.string]) * Math.pow(2, tn.simCents / 1200));
+}
+const inTune = () => tn.cents != null && Math.abs(tn.cents) <= 5;
+function tunerExpr() {
+  if (inTune()) return 'approve';
+  if (tn.cents != null && Math.abs(tn.cents) > 30) return 'confused';
+  return 'neutral';
+}
+function tunerText() {
+  const c = tn.cents;
+  if (c == null) return 'Suona una corda';
+  if (inTune()) return 'Intonata!';
+  const n = Math.round(Math.abs(c));
+  return c < 0 ? `Calante di ${n} cents: tira la corda` : `Crescente di ${n} cents: allenta la corda`;
+}
+
+function makeGauge(el) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 200 112');
+  svg.setAttribute('aria-hidden', 'true');
+  const pt = (deg, r) => { const a = (deg - 90) * Math.PI / 180; return [100 + r * Math.cos(a), 100 + r * Math.sin(a)]; };
+  const arc = (d0, d1, r) => { const [x0, y0] = pt(d0, r), [x1, y1] = pt(d1, r); return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
+  let html = `<path class="g-arc" d="${arc(-70, 70, 84)}"/><path class="g-zone" d="${arc(-7, 7, 84)}"/>`;
+  for (let c = -50; c <= 50; c += 10) {
+    const [x0, y0] = pt(c * 1.4, c === 0 ? 64 : 72), [x1, y1] = pt(c * 1.4, 80);
+    html += `<line class="g-tick" x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}"/>`;
+  }
+  html += '<line class="g-needle" x1="100" y1="100" x2="100" y2="26"/><circle class="g-pivot" cx="100" cy="100" r="6"/>';
+  html += '<text class="g-lbl" x="6" y="110">♭</text><text class="g-lbl" x="186" y="110">♯</text>';
+  svg.innerHTML = html;
+  el.append(svg);
+  const needle = svg.querySelector('.g-needle');
+  return (cents, ok) => {
+    const a = cents == null ? 0 : Math.max(-50, Math.min(50, cents)) * 1.4;
+    needle.style.transform = `rotate(${a}deg)`;
+    el.classList.toggle('ok', !!ok);
+    el.classList.toggle('idle', cents == null);
+  };
+}
+const gaugeBig = makeGauge($('#tvGauge'));
+const gaugeSim = makeGauge($('#stGauge'));
+
+function buildTunerControls() {
+  const pEl = $('#tPreset');
+  PRESETS.forEach((p, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'opt'; b.textContent = p.name;
+    b.addEventListener('click', () => { tn.preset = i; simUpdate(); });
+    pEl.append(b);
+  });
+  for (let i = 0; i < 6; i++) {
+    for (const host of [$('#tStrings'), $('#stStrings')]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      if (host.id === 'tStrings') b.className = 'opt';
+      b.addEventListener('click', () => selectString(i));
+      host.append(b);
+    }
+  }
+  const mEl = $('#tMode');
+  [['auto', 'Automatico'], ['manual', 'Manuale']].forEach(([k, label]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'opt'; b.textContent = label; b.dataset.k = k;
+    b.addEventListener('click', () => { tn.auto = k === 'auto'; simUpdate(); });
+    mEl.append(b);
+  });
+  $('#tCents').addEventListener('input', e => { tn.simCents = Number(e.target.value); simUpdate(); });
+}
+function selectString(i) {
+  tn.string = i;
+  if (tn.mic) tn.auto = false;
+  simUpdate();
+}
+function renderTuner() {
+  const P = PRESETS[tn.preset];
+  [...$('#tPreset').children].forEach((b, i) => b.setAttribute('aria-pressed', String(i === tn.preset)));
+  [...$('#tMode').children].forEach(b => b.setAttribute('aria-pressed', String((b.dataset.k === 'auto') === tn.auto)));
+  P.midi.forEach((m, i) => {
+    const big = $('#tStrings').children[i], small = $('#stStrings').children[i];
+    big.textContent = small.textContent = pitchClass(m, P.flat);
+    big.setAttribute('aria-pressed', String(i === tn.string));
+    big.setAttribute('aria-label', `Corda ${6 - i}: ${pitchClass(m, P.flat)}${octave(m)}`);
+    small.classList.toggle('on', i === tn.string);
+  });
+  const ok = inTune();
+  const name = pitchClass(tn.target, P.flat), oct = octave(tn.target);
+  const hz = tn.freq ? tn.freq.toFixed(1).replace('.', ',') + ' Hz' : '-- Hz';
+  $('#tvNote').innerHTML = `${name}<sub>${oct}</sub>`;
+  $('#tvHz').textContent = hz + ' · target ' + mtof(tn.target).toFixed(1).replace('.', ',') + ' Hz';
+  const msg = $('#tvMsg');
+  msg.textContent = tunerText();
+  msg.classList.toggle('ok', ok);
+  gaugeBig(tn.cents, ok);
+  $('#stNote').textContent = name + oct;
+  $('#stHz').textContent = hz;
+  const st = $('#stStatus');
+  st.textContent = tn.cents == null ? 'Suona una corda' : ok ? 'Intonata!' : (tn.cents < 0 ? 'Calante: tira' : 'Crescente: allenta');
+  st.classList.toggle('ok', ok);
+  gaugeSim(tn.cents, ok);
+  $('#tCentsOut').textContent = `${tn.simCents > 0 ? '+' : ''}${tn.simCents} cents`;
+  $('#simBox').hidden = tn.mic;
+  $('#micBtn').textContent = tn.mic ? 'Ferma il microfono' : 'Usa il microfono';
+}
+buildTunerControls();
+on('tuner', renderTuner);
+addView($('#tvBit'), tunerExpr);
+
+// YIN: differenza al quadrato, media cumulativa normalizzata, soglia, interpolazione parabolica.
+function yin(buf, sr, fmin = 60, fmax = 1000, thr = 0.15) {
+  let e = 0;
+  for (let i = 0; i < buf.length; i++) e += buf[i] * buf[i];
+  if (Math.sqrt(e / buf.length) < 0.008) return null;
+  const maxT = Math.min(Math.floor(sr / fmin), Math.floor(buf.length / 2));
+  const minT = Math.max(2, Math.floor(sr / fmax));
+  const W = buf.length - maxT - 1;
+  const d = new Float32Array(maxT + 1);
+  for (let t = 1; t <= maxT; t++) {
+    let s = 0;
+    for (let j = 0; j < W; j++) { const v = buf[j] - buf[j + t]; s += v * v; }
+    d[t] = s;
+  }
+  d[0] = 1;
+  let run = 0;
+  for (let t = 1; t <= maxT; t++) { run += d[t]; d[t] = run ? d[t] * t / run : 1; }
+  let tau = -1;
+  for (let t = minT; t < maxT; t++) {
+    if (d[t] < thr) { while (t + 1 < maxT && d[t + 1] < d[t]) t++; tau = t; break; }
+  }
+  if (tau < 0) return null;
+  const s0 = d[tau - 1], s1 = d[tau], s2 = d[tau + 1];
+  const den = 2 * (2 * s1 - s2 - s0);
+  const better = den ? tau + (s2 - s0) / den : tau;
+  return sr / better;
+}
+
+let actx = null;
+function audio() {
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    actx = new AC();
+  }
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+const mic = { stream: null, raf: 0, hist: [], misses: 0 };
+async function micStart() {
+  const err = $('#micErr');
+  err.hidden = true;
+  const a = audio();
+  if (!a || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    err.textContent = 'Questo browser non permette di usare il microfono.'; err.hidden = false; return;
+  }
+  try {
+    mic.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  } catch (e) {
+    err.textContent = 'Accesso al microfono negato o non disponibile.'; err.hidden = false; return;
+  }
+  const analyser = a.createAnalyser();
+  analyser.fftSize = 2048;
+  a.createMediaStreamSource(mic.stream).connect(analyser);
+  const buf = new Float32Array(analyser.fftSize);
+  tn.mic = true; tn.auto = true; tn.freq = null;
+  tunerCompute(null);
+  let last = 0;
+  const loop = now => {
+    if (!tn.mic) return;
+    if (now - last > 60) {
+      last = now;
+      analyser.getFloatTimeDomainData(buf);
+      const f = yin(buf, a.sampleRate);
+      if (f && f > 60 && f < 1000) {
+        mic.misses = 0;
+        mic.hist.push(f);
+        if (mic.hist.length > 5) mic.hist.shift();
+        const sorted = mic.hist.slice().sort((x, y) => x - y);
+        tunerCompute(sorted[sorted.length >> 1]);
+      } else if (++mic.misses > 8) {
+        mic.hist = [];
+        tunerCompute(null);
+      }
+    }
+    mic.raf = requestAnimationFrame(loop);
+  };
+  mic.raf = requestAnimationFrame(loop);
+}
+function micStop() {
+  tn.mic = false;
+  cancelAnimationFrame(mic.raf);
+  if (mic.stream) mic.stream.getTracks().forEach(t => t.stop());
+  mic.stream = null; mic.hist = [];
+  simUpdate();
+}
+$('#micBtn').addEventListener('click', () => (tn.mic ? micStop() : micStart()));
+simUpdate();
+
+/* ================= Simulatore ================= */
+
+const sim = { mode: 'off', page: 0, aon: false, volume: 60, melodies: store.get('melodies', 0), draft: null, step: 0, from: 'onboarding' };
+const LAYERS = ['off', 'boot', 'wizard', 'main', 'settings'];
+const showLayer = name => LAYERS.forEach(k => { $('#L-' + k).hidden = k !== name; });
+const screen = $('#screen');
+const popupEl = $('#popup');
+
+function popup(title, html, actions) {
+  $('#ppTitle').textContent = title;
+  $('#ppBody').innerHTML = html;
+  const box = $('#ppActions');
+  box.innerHTML = '';
+  actions.forEach(([label, fn, ghost]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sbtn' + (ghost ? ' ghost' : ''); b.textContent = label;
+    b.addEventListener('click', fn);
+    box.append(b);
+  });
+  popupEl.hidden = false;
+}
+const closePopup = () => { popupEl.hidden = true; };
+
+let bootRun = 0;
+const wait = (ms, run) => new Promise(r => setTimeout(() => r(run === bootRun), ms));
+async function boot() {
+  const run = ++bootRun;
+  closePopup(); stopTraining(); hideMsg();
+  sim.mode = 'boot';
+  showLayer('boot');
+  const logo = $('#bootLogo'), bb = $('#bootBit');
+  logo.className = 'logo'; bb.classList.remove('pop', 'raised');
+  void logo.offsetWidth;
+  logo.classList.add('in');
+  if (!await wait(1500, run)) return;
+  logo.classList.add('out');
+  if (!await wait(450, run)) return;
+  bb.classList.add('pop');
+  if (!await wait(1300, run)) return;
+  if (!state.onboarded) onboardingIntro(); else enterMain();
+}
+function powerOff() {
+  bootRun++;
+  closePopup(); stopTraining(); hideMsg();
+  sim.mode = 'off';
+  showLayer('off');
+}
+addView($('#bootBit'), () => 'neutral', () => ({ screen: true, look: state.onboarded ? state.look : DEFAULT_LOOK }));
+
+function onboardingIntro() {
+  sim.mode = 'popup';
+  $('#bootBit').classList.add('raised');
+  popup('Crea il tuo Bit',
+    '<p>Ciao! Sono il tuo Bit. Scegli il mio colore, la bocca, gli occhi e due accessori.</p><p class="pp-small">Potrai cambiarli quando vuoi dalle Impostazioni.</p>',
+    [['Iniziamo', () => { closePopup(); startWizard('onboarding'); }]]);
+}
+function tutorial() {
+  enterMain();
+  sim.mode = 'tutorial';
+  popup('Come muoversi',
+    '<div class="swipe-demo"><i></i></div><p>Scorri verso sinistra o destra per cambiare sezione. Il tasto laterale apre le Impostazioni.</p><p class="pp-small">Prova ora: fai uno swipe sullo schermo.</p>',
+    [['Salta', overview, true]]);
+}
+function overview() {
+  sim.mode = 'overview';
+  popup('Le sezioni',
+    '<ul class="pp-list"><li><b>Training</b>Allenati e tieni in salute il Bit.</li><li><b>Accordatore</b>Intona la chitarra.</li><li><b>Musica & Bluetooth</b>Componi e scambia melodie.</li></ul>',
+    [['Vai!', () => { closePopup(); state.onboarded = true; store.set('onboarded', true); sim.mode = 'main'; setPage(0); }]]);
+}
+
+const STEPS = [
+  { key: 'color', label: 'Colore', list: COLORS },
+  { key: 'mouth', label: 'Bocca', list: MOUTHS },
+  { key: 'eyes', label: 'Occhi', list: EYES },
+  { key: 'acc1', label: 'Accessorio 1', list: ACC1 },
+  { key: 'acc2', label: 'Accessorio 2', list: ACC2 },
+];
+function startWizard(from) {
+  sim.mode = 'wizard';
+  sim.from = from;
+  sim.draft = Object.assign({}, from === 'onboarding' ? DEFAULT_LOOK : state.look);
+  sim.step = 0;
+  showLayer('wizard');
+  renderWizard();
+}
+function renderWizard() {
+  const done = sim.step === STEPS.length;
+  $('#wzPick').hidden = done;
+  if (done) {
+    $('#wzStep').textContent = 'Ecco il tuo Bit!';
+    $('#wzOk').textContent = 'Conferma';
+  } else {
+    const s = STEPS[sim.step];
+    $('#wzStep').textContent = `Passo ${sim.step + 1} di ${STEPS.length} · ${s.label}`;
+    $('#wzName').textContent = s.list[sim.draft[s.key]].name;
+    $('#wzOk').textContent = 'Avanti';
+  }
+  $('#wzBack').hidden = sim.step === 0 && sim.from === 'onboarding';
+  $('#wzBack').textContent = sim.step === 0 ? 'Annulla' : 'Indietro';
+}
+function wizardCycle(dir) {
+  const s = STEPS[sim.step];
+  sim.draft[s.key] = (sim.draft[s.key] + dir + s.list.length) % s.list.length;
+  renderWizard();
+}
+$('#wzPrev').addEventListener('click', () => wizardCycle(-1));
+$('#wzNext').addEventListener('click', () => wizardCycle(1));
+$('#wzOk').addEventListener('click', () => {
+  if (sim.step < STEPS.length) { sim.step++; renderWizard(); return; }
+  setLook(Object.assign({}, sim.draft));
+  if (sim.from === 'onboarding') tutorial(); else enterMain();
+});
+$('#wzBack').addEventListener('click', () => {
+  if (sim.step === 0) { openSettings(); return; }
+  sim.step--; renderWizard();
+});
+addView($('#wzBit'), () => (sim.step === STEPS.length ? 'happy' : 'neutral'), () => ({ screen: true, look: sim.draft || state.look }));
+
+const PAGES = ['Home', 'Training', 'Accordatore', 'Musica'];
+function enterMain() { sim.mode = 'main'; showLayer('main'); setPage(sim.page); }
+function setPage(i) {
+  sim.page = Math.max(0, Math.min(PAGES.length - 1, i));
+  $('#track').style.transform = `translateX(${-240 * sim.page}px)`;
+  $('#sbTitle').textContent = PAGES[sim.page];
+  [...$('#dots').children].forEach((d, k) => d.classList.toggle('on', k === sim.page));
+}
+function onSwipe(dir) {
+  if (sim.mode === 'main') setPage(sim.page + dir);
+  else if (sim.mode === 'tutorial') { setPage(sim.page + dir); overview(); }
+}
+let sx = null, sy = null, swipedAt = 0;
+screen.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+screen.addEventListener('pointerup', e => {
+  if (sx == null) return;
+  const dx = e.clientX - sx, dy = e.clientY - sy;
+  sx = null;
+  if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy) * 1.2) { swipedAt = performance.now(); onSwipe(dx < 0 ? 1 : -1); }
+});
+screen.addEventListener('pointercancel', () => { sx = null; });
+screen.addEventListener('click', e => { if (performance.now() - swipedAt < 300) { e.stopPropagation(); e.preventDefault(); } }, true);
+screen.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') { onSwipe(1); e.preventDefault(); }
+  if (e.key === 'ArrowLeft') { onSwipe(-1); e.preventDefault(); }
+});
+
+function openSettings() { closePopup(); hideMsg(); sim.mode = 'settings'; showLayer('settings'); }
+$('#sideBtn').addEventListener('click', () => {
+  if (sim.mode === 'off') boot();
+  else if (sim.mode === 'main') openSettings();
+  else if (sim.mode === 'settings') { closePopup(); enterMain(); }
+});
+$('#powerOn').addEventListener('click', boot);
+$('#replayBtn').addEventListener('click', () => {
+  state.onboarded = false; store.set('onboarded', false); sim.page = 0; boot();
+  screen.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+});
+
+// Impostazioni
+$('#L-settings').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'bit') startWizard('settings');
+  else if (act === 'aon') { sim.aon = !sim.aon; $('#aonVal').textContent = sim.aon ? 'ON' : 'OFF'; }
+  else if (act === 'reboot') boot();
+  else if (act === 'off') powerOff();
+  else if (act === 'reset') {
+    popup('Reset del Bit', '<p>Il Bit tornerà alle condizioni di fabbrica e rifarai il primo avvio.</p>', [
+      ['Annulla', closePopup, true],
+      ['Reset', () => {
+        setLook(Object.assign({}, DEFAULT_LOOK)); setDays(0);
+        sim.melodies = 0; store.set('melodies', 0); renderMusicInfo();
+        state.onboarded = false; store.set('onboarded', false); sim.page = 0; boot();
+      }],
+    ]);
+  }
+});
+$('#setVol').addEventListener('input', e => { sim.volume = Number(e.target.value); });
+$('#setBright').addEventListener('input', e => { screen.style.filter = `brightness(${Number(e.target.value) / 100})`; });
+
+// Home
+function renderHome() {
+  const h = health(state.days);
+  const heart = full => `<svg width="15" height="12" viewBox="0 0 5 4" shape-rendering="crispEdges"><path fill="${full ? '#E5383B' : '#3A3A46'}" d="M0 0h2v1h1V0h2v2H4v1H3v1H2V3H1V2H0z"/></svg>`;
+  $('#hmHearts').innerHTML = [0, 1, 2].map(i => heart(i < h.hearts)).join('');
+  $('#hmState').textContent = h.label;
+  $('#hmSub').textContent = state.days === 0 ? 'Allenato oggi' : `Ultimo allenamento: ${daysLabel(state.days)} fa`;
+}
+on('days', renderHome);
+renderHome();
+addView($('#hmBit'), simExpr, { screen: true });
+
+// Training (accelerato: 1 secondo = 1 minuto)
+const TR_NOTES = ['A2', 'C3', 'D3', 'E3', 'G3', 'A3'];
+const tr = { on: false, min: 0, hits: 0, total: 0, timers: [] };
+const RING = 2 * Math.PI * 62;
+$('#ringFg').style.strokeDasharray = RING;
+function renderTraining() {
+  const acc = tr.total ? Math.round(tr.hits / tr.total * 100) : null;
+  $('#trMin').textContent = `${tr.min}/30 min`;
+  $('#trAcc').textContent = acc == null ? 'precisione –' : `precisione ${acc}%`;
+  const ring = $('#ringFg');
+  ring.style.strokeDashoffset = RING * (1 - tr.min / 30);
+  ring.classList.toggle('ok', acc != null && acc >= 70);
+  $('#trBtn').textContent = tr.on ? 'Ferma' : 'Inizia';
+}
+function startTraining() {
+  Object.assign(tr, { on: true, min: 0, hits: 0, total: 0 });
+  tr.timers.push(setInterval(() => {
+    const ok = Math.random() < 0.8;
+    tr.total++; if (ok) tr.hits++;
+    react(ok ? 'happy' : 'disturbed', 420);
+    $('#trNote').textContent = `Nota target: ${TR_NOTES[Math.floor(Math.random() * TR_NOTES.length)]}`;
+    renderTraining();
+  }, 500));
+  tr.timers.push(setInterval(() => { tr.min++; renderTraining(); if (tr.min >= 30) finishTraining(); }, 1000));
+  renderTraining();
+}
+function stopTraining() { tr.timers.forEach(clearInterval); tr.timers = []; tr.on = false; renderTraining(); }
+function finishTraining() {
+  stopTraining();
+  const acc = tr.hits / tr.total;
+  if (acc >= 0.7) { setDays(0); react('happy', 2500); $('#trNote').textContent = 'Sessione valida! Il Bit sta bene.'; }
+  else { react('sick', 2500); $('#trNote').textContent = 'Sotto il 70%: sessione non valida.'; }
+}
+$('#trBtn').addEventListener('click', () => {
+  if (tr.on) { stopTraining(); $('#trNote').textContent = 'Sessione interrotta.'; }
+  else startTraining();
+});
+renderTraining();
+addView($('#trBit'), simExpr, { screen: true });
+addView($('#tnBit'), tunerExpr, { screen: true });
+
+// Musica: griglia monofonica 8 passi x 6 note
+const M_NOTES = [72, 69, 67, 64, 62, 60];
+const melody = [5, 3, 2, 0, 2, 3, 4, 5];
+const gridEl = $('#mGrid');
+M_NOTES.forEach((m, r) => {
+  for (let c = 0; c < melody.length; c++) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = r === 0 ? 'row0' : '';
+    b.dataset.r = r; b.dataset.c = c;
+    b.setAttribute('aria-label', `Passo ${c + 1}, nota ${pitchClass(m)}${octave(m)}`);
+    gridEl.append(b);
+  }
+});
+function renderGrid(playCol = -1) {
+  [...gridEl.children].forEach(b => {
+    const r = Number(b.dataset.r), c = Number(b.dataset.c);
+    b.classList.toggle('on', melody[c] === r);
+    b.classList.toggle('play', c === playCol);
+  });
+}
+gridEl.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const r = Number(b.dataset.r), c = Number(b.dataset.c);
+  melody[c] = melody[c] === r ? -1 : r;
+  renderGrid();
+  if (melody[c] >= 0) { const a = audio(); if (a) tone(M_NOTES[r], a.currentTime, .18); }
+});
+function tone(midi, t0, dur) {
+  const a = audio();
+  if (!a) return;
+  const o = a.createOscillator(), g = a.createGain();
+  const v = 0.08 * sim.volume / 100;
+  o.type = 'square';
+  o.frequency.value = mtof(midi);
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(v, t0 + 0.01);
+  g.gain.setValueAtTime(v, t0 + dur * 0.8);
+  g.gain.linearRampToValueAtTime(0, t0 + dur);
+  o.connect(g).connect(a.destination);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+let playing = null;
+$('#mPlay').addEventListener('click', () => {
+  if (playing) return;
+  const a = audio();
+  const step = 0.22;
+  const t0 = a ? a.currentTime + 0.05 : 0;
+  melody.forEach((r, c) => { if (a && r >= 0) tone(M_NOTES[r], t0 + c * step, step * 0.9); });
+  let c = 0;
+  renderGrid(0);
+  playing = setInterval(() => {
+    c++;
+    if (c >= melody.length) { clearInterval(playing); playing = null; renderGrid(); return; }
+    renderGrid(c);
+  }, step * 1000);
+});
+function renderMusicInfo() { $('#mInfo').textContent = `Melodie salvate: ${sim.melodies}`; }
+const mMsg = $('#mMsg');
+function showMsg(html, actions = []) {
+  mMsg.innerHTML = `<div>${html}</div>`;
+  if (actions.length) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    actions.forEach(([label, fn, ghost]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'sbtn' + (ghost ? ' ghost' : ''); b.textContent = label;
+      b.addEventListener('click', fn);
+      row.append(b);
+    });
+    mMsg.append(row);
+  }
+  mMsg.hidden = false;
+}
+let msgTimer = 0;
+function hideMsg() { clearTimeout(msgTimer); mMsg.hidden = true; }
+function flash(html, ms = 1600) { showMsg(html); clearTimeout(msgTimer); msgTimer = setTimeout(hideMsg, ms); }
+$('#mSave').addEventListener('click', () => {
+  if (melody.every(r => r < 0)) { flash('La griglia è vuota.'); return; }
+  sim.melodies++; store.set('melodies', sim.melodies); renderMusicInfo();
+  react('happy', 1200);
+  flash('Melodia salvata nel Bit.');
+});
+$('#mSwap').addEventListener('click', () => {
+  if (sim.melodies < 1) { flash('Per scambiare serve almeno una melodia salvata.', 2200); return; }
+  showMsg('Cerco Bit vicini…');
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(() => {
+    showMsg('Trovato <b>BIT-7F3A</b>. Anche lui ha una melodia. Scambiare?', [
+      ['No', hideMsg, true],
+      ['Sì', () => {
+        showMsg('Scambio in corso…');
+        msgTimer = setTimeout(() => {
+          sim.melodies++; store.set('melodies', sim.melodies); renderMusicInfo();
+          react('approve', 1500);
+          flash('Fatto! Hai ricevuto «Riff di BIT-7F3A».', 2200);
+        }, 1100);
+      }],
+    ]);
+  }, 1200);
+});
+renderGrid();
+renderMusicInfo();
+
+// Ora nella barra di stato
+const clock = () => { const d = new Date(); $('#sbTime').textContent = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+clock(); setInterval(clock, 10000);
+
+// Accensione automatica la prima volta che il simulatore entra nello schermo
+if ('IntersectionObserver' in window) {
+  const io = new IntersectionObserver(entries => {
+    if (entries.some(en => en.isIntersecting) && sim.mode === 'off') { boot(); io.disconnect(); }
+  }, { threshold: 0.5 });
+  io.observe(screen);
+}
+
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

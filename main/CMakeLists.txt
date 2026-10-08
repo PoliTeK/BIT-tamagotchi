@@ -1,3 +1,3 @@
-idf_component_register(SRCS "main.c"
+idf_component_register(SRCS "main.c" "demo_ui.c"
                        INCLUDE_DIRS "."
-                       REQUIRES esp_lcd esp_driver_spi esp_driver_gpio)
+                       REQUIRES bsp esp_timer esp_app_format)

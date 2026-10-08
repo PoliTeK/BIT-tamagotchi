@@ -1,0 +1,12 @@
+description: Board support per Waveshare ESP32-C6-Touch-LCD-1.69 (display, touch, LVGL, alimentazione, pulsanti)
+dependencies:
+  idf: ">=5.5"
+  # Pubbliche perché bsp.h espone LVGL a chi usa il componente.
+  lvgl/lvgl:
+    version: "~9.3.0"
+    public: true
+  espressif/esp_lvgl_port:
+    version: "~2.5.0"
+    public: true
+  espressif/esp_lcd_touch_cst816s: "~1.0.6"
+  espressif/button: "~4.1.3"
