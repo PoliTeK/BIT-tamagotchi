@@ -49,12 +49,14 @@ NEAR_BLACK = (8, 8, 8)    # dettagli neri, distinti dal nero di sfondo
 DETAIL_MAX_PX = 1500      # un'area nera più piccola di così è un dettaglio, non lo sfondo
 
 # interfacce.svg: tavola del designer ("Tavola da disegnoN" nel file Affinity) -> nome.
-# Le tavole 15 (personalizzazione senza OK) e quelle non elencate non servono al firmware.
+# Le tavole non elencate non servono al firmware.
 NAMES = {
     33: "logo",
     9: "info_1", 10: "info_1_premuto", 11: "info_2", 12: "info_2_premuto", 13: "info_3", 14: "info_3_premuto",
-    # Personalizzazione del Bit: cinque file di frecce attorno al Bit e il pulsante OK
-    151: "colore", 152: "colore_ok",
+    # Creazione del Bit: quattro file di frecce (la tavola 15 non ha l'OK: si prende da quella dei Cosmetici)
+    15: "colore",
+    # Cosmetici / guardaroba: le stesse quattro file più la quinta per i cosmetici, e il pulsante OK
+    151: "cosmetici", 152: "cosmetici_ok",
     # "Sei sicuro? potrai cambiare l'aspetto anche in seguito."
     41: "conferma", 42: "conferma_no", 43: "conferma_si",
     # Menu a carosello: il Bit grande, poi le sezioni (Crea non c'è più)
@@ -86,7 +88,7 @@ ORDERED = {}
 # Variante -> immagine di base su cui si appoggia la toppa
 PATCHES = {
     "info_1_premuto": "info_1", "info_2_premuto": "info_2", "info_3_premuto": "info_3",
-    "colore_ok": "colore",
+    "cosmetici_ok": "cosmetici",
     "conferma_no": "conferma", "conferma_si": "conferma",
     "menu_pratica_premuto": "menu_pratica", "menu_accorda_premuto": "menu_accorda",
     "menu_negozio_premuto": "menu_negozio", "menu_livelli_premuto": "menu_livelli",
@@ -124,7 +126,7 @@ BIT_SPOTS = {
 }
 
 # Zona in cui cercare il pulsante premuto, quando la variante cambia anche altrove
-PATCH_AREA = {"colore_ok": (0, 330, D, D)}
+PATCH_AREA = {"cosmetici_ok": (0, 330, D, D)}
 
 FONT_FACES = [("8-bit Arcade In", "8-bit Arcade In.ttf"), ("8-bit-Arcade-In-Medium", "8-bit Arcade In.ttf"),
               ("8-bit Arcade Out", "8-bit Arcade Out.ttf"), ("8-bit-Arcade-Out-Medium", "8-bit Arcade Out.ttf"),
@@ -436,19 +438,40 @@ def main() -> None:
         img.crop(box).save(OUT / f"{name}.png")
         layout[name] = box[:2]
 
-    # Personalizzazione: si toglie il Bit disegnato nella tavola (il firmware mette quello animato)
-    colore = screens["colore"]
-    drawn = max(components(colore, lambda p: max(p) > 40), key=area)
-    screens["colore"] = colore.copy()
-    ImageDraw.Draw(screens["colore"]).rectangle((drawn[0], drawn[1], drawn[2] - 1, drawn[3] - 1), fill=0)
-    # Frecce: gruppi piccoli; il pulsante OK è più grande e resta fuori
-    arrows = sorted((b for b in components(screens["colore"], lambda p: max(p) > 40, join=8)
-                     if b[2] - b[0] <= 40 and b[3] - b[1] <= 60), key=lambda b: (b[1], b[0]))
+    # La tavola della creazione non ha il pulsante OK: lo stesso pulsante dei Cosmetici, nello stesso punto
+    ok = [b for b in components(screens["cosmetici"], lambda p: max(p) > 40, join=8)
+          if b[1] >= 330 and b[2] - b[0] > 60]
+    if len(ok) != 1:
+        raise SystemExit(f"cosmetici: pulsante OK non trovato ({ok})")
+    ok = (ok[0][0] - 2, ok[0][1] - 2, ok[0][2] + 2, ok[0][3] + 2)
+    screens["colore"] = screens["colore"].copy()
+    screens["colore"].paste(screens["cosmetici"].crop(ok), ok[:2])
+
+    # Personalizzazione: si toglie il Bit disegnato nella tavola (il firmware mette quello animato).
+    # Frecce: gruppi piccoli; il pulsante OK è più grande e resta fuori.
+    def erase_bit_and_find_arrows(name):
+        drawn = max(components(screens[name], lambda p: max(p) > 40), key=area)
+        screens[name] = screens[name].copy()
+        ImageDraw.Draw(screens[name]).rectangle((drawn[0], drawn[1], drawn[2] - 1, drawn[3] - 1), fill=0)
+        found = sorted((b for b in components(screens[name], lambda p: max(p) > 40, join=8)
+                        if b[2] - b[0] <= 40 and b[3] - b[1] <= 60), key=lambda b: (b[1], b[0]))
+        return drawn, found
+
+    drawn, arrows = erase_bit_and_find_arrows("colore")
+    drawn_cosmetici, arrows_cosmetici = erase_bit_and_find_arrows("cosmetici")
+    if len(arrows) != 8 or len(arrows_cosmetici) != 10:
+        raise SystemExit(f"frecce: {len(arrows)} nella creazione (attese 8), "
+                         f"{len(arrows_cosmetici)} nei cosmetici (attese 10)")
+    # Stesso Bit, a meno dei bordi sfumati (le tavole sono spostate tra loro di frazioni di pixel)
+    if any(abs((drawn[i + 2] - drawn[i]) - (drawn_cosmetici[i + 2] - drawn_cosmetici[i])) > 2 for i in (0, 1)):
+        raise SystemExit(f"il Bit dei Cosmetici {drawn_cosmetici} ha una dimensione diversa "
+                         f"da quello della creazione {drawn}")
 
     # Bit animato: maschere senza viso, appoggiate in basso e centrate dove stava il Bit della tavola
     frames = [bit_frame(f) for f in BIT_FRAMES]
     fw, fh = frames[0][0].size
     layout["bit"] = (((drawn[0] + drawn[2]) // 2 - fw // 2) & ~1, (drawn[3] - fh) & ~1)
+    bit_cosmetici = (((drawn_cosmetici[0] + drawn_cosmetici[2]) // 2 - fw // 2) & ~1, (drawn_cosmetici[3] - fh) & ~1)
     anchors = []
     for i, (mask, eyes_box, mouth_box, _) in enumerate(frames):
         mask.save(OUT / f"bit_{i}_a8.png")
@@ -548,9 +571,12 @@ def main() -> None:
         if not ANIMATED.match(name):
             lines.append(f"#define RECT_{name.upper()} {c_rect(rects[name])}")
     lines.append("")
-    lines.append("// Frecce della personalizzazione, dall'alto in basso e da sinistra a destra")
+    lines.append("// Frecce della creazione (4 file) e dei Cosmetici (5 file), dall'alto in basso e da sinistra a destra")
     lines.append(f"#define ARROW_COUNT {len(arrows)}")
     lines.append("static const round_rect_t ARROWS[ARROW_COUNT] = {" + ", ".join(c_rect(b) for b in arrows) + "};")
+    lines.append(f"#define ARROW_COSMETICI_COUNT {len(arrows_cosmetici)}")
+    lines.append("static const round_rect_t ARROWS_COSMETICI[ARROW_COSMETICI_COUNT] = {"
+                 + ", ".join(c_rect(b) for b in arrows_cosmetici) + "};")
     lines.append("")
     lines.append("// Bit animato: fotogrammi (maschere A8 colorate dal firmware), occhi e bocche, in più dimensioni")
     lines.append("// (0 = personalizzazione, le altre per le schermate in cui il designer ha disegnato il Bit).")
@@ -573,6 +599,7 @@ def main() -> None:
     lines.append("")
     lines.append("// Dove mettere il Bit personalizzato: x, y e dimensione (indice in BIT_SIZES_INIT)")
     lines.append(f"#define BIT_SPOT_COLORE {{{layout['bit'][0]}, {layout['bit'][1]}, 0}}")
+    lines.append(f"#define BIT_SPOT_COSMETICI {{{bit_cosmetici[0]}, {bit_cosmetici[1]}, 0}}")
     for spot, (x, y, k) in spots.items():
         lines.append(f"#define BIT_SPOT_{spot.upper()} {{{x}, {y}, {k}}}")
     lines.append(f"#define DEFAULT_EYES {default_eyes}   // il viso disegnato sul Bit nella tavola")

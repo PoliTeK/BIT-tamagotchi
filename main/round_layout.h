@@ -11,12 +11,13 @@ typedef struct {
 #define POS_ACQUISTO 98, 68
 #define POS_ACQUISTO_NO 100, 330
 #define POS_ACQUISTO_SI 234, 330
-#define POS_BIT 146, 138
-#define POS_COLORE 18, 54
-#define POS_COLORE_OK 166, 378
+#define POS_BIT 148, 138
+#define POS_COLORE 40, 54
 #define POS_CONFERMA 98, 68
 #define POS_CONFERMA_NO 100, 330
 #define POS_CONFERMA_SI 234, 330
+#define POS_COSMETICI 18, 54
+#define POS_COSMETICI_OK 166, 378
 #define POS_HOME 0, 0
 #define POS_INFO_1 100, 72
 #define POS_INFO_1_PREMUTO 100, 326
@@ -67,7 +68,7 @@ typedef struct {
 #define RECT_INFO_1_PREMUTO {100, 326, 266, 66}
 #define RECT_INFO_2_PREMUTO {100, 326, 266, 66}
 #define RECT_INFO_3_PREMUTO {100, 326, 266, 68}
-#define RECT_COLORE_OK {166, 378, 134, 66}
+#define RECT_COSMETICI_OK {166, 378, 134, 66}
 #define RECT_CONFERMA_NO {100, 330, 132, 66}
 #define RECT_CONFERMA_SI {234, 330, 132, 66}
 #define RECT_MENU_PRATICA_PREMUTO {102, 342, 266, 66}
@@ -84,9 +85,11 @@ typedef struct {
 #define RECT_ACQUISTO_NO {100, 330, 132, 66}
 #define RECT_ACQUISTO_SI {234, 330, 132, 66}
 
-// Frecce della personalizzazione, dall'alto in basso e da sinistra a destra
-#define ARROW_COUNT 10
-static const round_rect_t ARROWS[ARROW_COUNT] = {{99, 54, 31, 51}, {335, 54, 31, 51}, {49, 131, 31, 50}, {385, 131, 31, 50}, {19, 207, 31, 51}, {415, 207, 31, 51}, {49, 284, 31, 51}, {385, 284, 31, 51}, {99, 361, 31, 50}, {335, 361, 31, 50}};
+// Frecce della creazione (4 file) e dei Cosmetici (5 file), dall'alto in basso e da sinistra a destra
+#define ARROW_COUNT 8
+static const round_rect_t ARROWS[ARROW_COUNT] = {{100, 55, 30, 50}, {336, 55, 30, 50}, {40, 157, 30, 50}, {396, 157, 30, 50}, {40, 259, 30, 51}, {396, 259, 30, 51}, {100, 361, 30, 51}, {336, 361, 30, 51}};
+#define ARROW_COSMETICI_COUNT 10
+static const round_rect_t ARROWS_COSMETICI[ARROW_COSMETICI_COUNT] = {{99, 54, 31, 51}, {335, 54, 31, 51}, {49, 131, 31, 50}, {385, 131, 31, 50}, {19, 207, 31, 51}, {415, 207, 31, 51}, {49, 284, 31, 51}, {385, 284, 31, 51}, {99, 361, 31, 50}, {335, 361, 31, 50}};
 
 // Bit animato: fotogrammi (maschere A8 colorate dal firmware), occhi e bocche, in più dimensioni
 // (0 = personalizzazione, le altre per le schermate in cui il designer ha disegnato il Bit).
@@ -102,7 +105,8 @@ static const round_rect_t ARROWS[ARROW_COUNT] = {{99, 54, 31, 51}, {335, 54, 31,
 }
 
 // Dove mettere il Bit personalizzato: x, y e dimensione (indice in BIT_SIZES_INIT)
-#define BIT_SPOT_COLORE {146, 138, 0}
+#define BIT_SPOT_COLORE {148, 138, 0}
+#define BIT_SPOT_COSMETICI {146, 138, 0}
 #define BIT_SPOT_HOME {104, 90, 1}
 #define BIT_SPOT_ACCORDA {68, 138, 0}
 #define BIT_SPOT_SESSIONE_LIBERO {148, 42, 0}

@@ -1,6 +1,8 @@
 // Interfaccia del designer per il display rotondo 466x466, ricostruita dalle tavole di assets/interfacce.svg:
 //   logo -> tre pop-up INFO -> personalizzazione del Bit -> "Sei sicuro?" -> menu a carosello
 //   (il Bit, Pratica, Accorda, Negozio, Livelli, Impostazioni, Cosmetici) e le loro schermate.
+// La creazione ha quattro file di frecce (colore interfaccia, occhi, bocca, colore del Bit);
+// Cosmetici / guardaroba le stesse quattro più la quinta per il cosmetico.
 // Dopo il primo avvio (stato salvato in NVS da bit_game) si parte direttamente dal Bit nel carosello.
 //
 // Ogni schermata è un'immagine di base; i pulsanti premuti e i fotogrammi delle animazioni sono
@@ -35,9 +37,11 @@
 
 static const char *TAG = "round_ui";
 
-// File di frecce della personalizzazione, dall'alto in basso. La quinta è nuova nelle tavole di novembre
-// e non ha ancora una funzione (accessorio? vedi docs/DOMANDE_FASE_B.txt).
-enum { ROW_COLOR, ROW_EYES, ROW_MOUTH, ROW_UI_COLOR, ROW_EXTRA };
+// File di frecce, dall'alto in basso. La creazione del Bit ha le prime quattro; Cosmetici / guardaroba
+// ha anche la quinta, che cambia il cosmetico indossato.
+enum { ROW_UI_COLOR, ROW_EYES, ROW_MOUTH, ROW_COLOR, ROW_COSMETIC };
+// Cosmetici disponibili: nessuno finché non arrivano le grafiche degli oggetti (fase B)
+#define COSMETIC_COUNT 0
 
 typedef enum {
     S_BOOT,
@@ -107,7 +111,8 @@ static const button_t INFO_BTN[3] = {
     {RECT_INFO_3_PREMUTO, {IMG(info_3_premuto, INFO_3_PREMUTO)}},
 };
 
-static const button_t COLOR_OK = {RECT_COLORE_OK, {IMG(colore_ok, COLORE_OK)}};
+// Stesso pulsante OK, nello stesso punto, nella creazione e nei Cosmetici
+static const button_t COLOR_OK = {RECT_COSMETICI_OK, {IMG(cosmetici_ok, COSMETICI_OK)}};
 static const button_t CONFIRM_NO = {RECT_CONFERMA_NO, {IMG(conferma_no, CONFERMA_NO)}};
 static const button_t CONFIRM_SI = {RECT_CONFERMA_SI, {IMG(conferma_si, CONFERMA_SI)}};
 static const button_t BUY_NO = {RECT_ACQUISTO_NO, {IMG(acquisto_no, ACQUISTO_NO)}};
@@ -129,6 +134,7 @@ typedef struct {
     int x, y, size;
 } bit_spot_t;
 static const bit_spot_t SPOT_COLORE = BIT_SPOT_COLORE;
+static const bit_spot_t SPOT_COSMETICI = BIT_SPOT_COSMETICI;
 static const bit_spot_t SPOT_HOME = BIT_SPOT_HOME;
 static const bit_spot_t SPOT_ACCORDA = BIT_SPOT_ACCORDA;
 static const bit_spot_t SPOT_LIBERO = BIT_SPOT_SESSIONE_LIBERO;
@@ -546,9 +552,9 @@ static void show(state_t state)
             show_level_frame(LEVEL_FRAME[bit_core_level(st()->points_total)]);
             break;
         case S_COSMETICI:
-            // Segnaposto finché non arrivano le regole: il Bit con il suo aspetto attuale
-            set_img(s_base, &MENU_BASE[M_HOME]);
-            bit_place(&SPOT_HOME);
+            // Guardaroba: si cambia l'aspetto scelto alla creazione, più il cosmetico indossato
+            set_img(s_base, &(placed_t){IMG(cosmetici, COSMETICI)});
+            bit_place(&SPOT_COSMETICI);
             break;
         case S_LUCE:
         case S_SUONO:
@@ -596,9 +602,9 @@ static void hop_cb(void *obj, int32_t v)
     lv_obj_set_y(obj, s_spot->y - v);
 }
 
-static void arrow_touched(int i)
+static void arrow_touched(const round_rect_t *arrows, int i)
 {
-    const round_rect_t *r = &ARROWS[i];
+    const round_rect_t *r = &arrows[i];
     lv_obj_set_pos(s_blink, r->x, r->y);
     lv_obj_set_size(s_blink, r->w, r->h);
     lv_obj_remove_flag(s_blink, LV_OBJ_FLAG_HIDDEN);
@@ -621,8 +627,12 @@ static void arrow_touched(int i)
             s->ui_color = cycle(s->ui_color, step, COUNT(BIT_COLORS));
             apply_settings();
             break;
-        default:
-            ESP_LOGI(TAG, "quinta fila di frecce: funzione ancora da definire");
+        case ROW_COSMETIC:
+            if (COSMETIC_COUNT == 0) {
+                ESP_LOGI(TAG, "cosmetici: nessun oggetto disponibile per ora");
+                return;
+            }
+            s->accessory = cycle(s->accessory, step, COSMETIC_COUNT + 1);  // 0 = nessuno
             break;
     }
     bit_game_changed();
@@ -653,6 +663,7 @@ static const button_t *button_at(lv_point_t p)
             list[n++] = &INFO_BTN[s_state - S_INFO_1];
             break;
         case S_COLOR:
+        case S_COSMETICI:
             list[n++] = &COLOR_OK;
             break;
         case S_CONFIRM:
@@ -729,7 +740,12 @@ static void button_activated(const button_t *b)
     if (b >= INFO_BTN && b < INFO_BTN + 3) {
         show(s_state == S_INFO_3 ? S_COLOR : s_state + 1);
     } else if (b == &COLOR_OK) {
-        show(S_CONFIRM);
+        if (s_state == S_COSMETICI) {
+            bit_game_save_now();
+            show(S_MENU);
+        } else {
+            show(S_CONFIRM);
+        }
     } else if (b == &CONFIRM_NO) {
         show(S_COLOR);
     } else if (b == &CONFIRM_SI) {
@@ -760,12 +776,14 @@ static void button_activated(const button_t *b)
 
 static void tap(lv_point_t p)
 {
-    if (s_state == S_COLOR) {
-        for (int i = 0; i < ARROW_COUNT; i++) {
+    if (s_state == S_COLOR || s_state == S_COSMETICI) {
+        const round_rect_t *arrows = (s_state == S_COLOR) ? ARROWS : ARROWS_COSMETICI;
+        const int count = (s_state == S_COLOR) ? ARROW_COUNT : ARROW_COSMETICI_COUNT;
+        for (int i = 0; i < count; i++) {
             // Zona di tocco un po' più larga della freccia disegnata
-            const round_rect_t r = {ARROWS[i].x - 12, ARROWS[i].y - 6, ARROWS[i].w + 24, ARROWS[i].h + 12};
+            const round_rect_t r = {arrows[i].x - 12, arrows[i].y - 6, arrows[i].w + 24, arrows[i].h + 12};
             if (inside(&r, p)) {
-                arrow_touched(i);
+                arrow_touched(arrows, i);
                 return;
             }
         }

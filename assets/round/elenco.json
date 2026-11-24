@@ -35,10 +35,11 @@
   "cifra_8_a8",
   "cifra_9_a8",
   "colore",
-  "colore_ok",
   "conferma",
   "conferma_no",
   "conferma_si",
+  "cosmetici",
+  "cosmetici_ok",
   "home",
   "info_1",
   "info_1_premuto",
@@ -93,5 +94,5 @@
   "suono_1",
   "suono_2"
  ],
- "byte_rgb565": 7241834
+ "byte_rgb565": 7544458
 }

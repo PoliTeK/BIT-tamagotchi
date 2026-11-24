@@ -99,14 +99,10 @@ R:
 3.6 Ci sono oggetti gratuiti o sbloccati dal livello invece che dai punti?
 R:
 
-3.7 COSMETICI (tavole 201/309): cosa si fa lì esattamente?
-    Si sceglie quale oggetto già comprato indossare? Si può indossare più di un oggetto insieme?
+3.7 Le grafiche degli oggetti (pixel art) arriveranno dal designer? In che dimensione/formato?
 R:
 
-3.8 Le grafiche degli oggetti (pixel art) arriveranno dal designer? In che dimensione/formato?
-R:
-
-3.9 Nella tavola "Vuoi aquistare questo elemento?" (39) c'è il refuso "aquistare":
+3.8 Nella tavola "Vuoi aquistare questo elemento?" (39) c'è il refuso "aquistare":
     lo correggete nell'SVG?
 R:
 
@@ -158,23 +154,26 @@ R:
 R:
 
 
-6. PERSONALIZZAZIONE (tavola 151)
----------------------------------
+6. PERSONALIZZAZIONE E COSMETICI
+--------------------------------
 
-6.1 Ci sono cinque file di frecce. Dall'alto in basso, cosa cambia ognuna?
-    [ora: 1 colore del Bit, 2 occhi, 3 bocca, 4 colore dell'interfaccia, 5 niente]
+Già deciso: la creazione del Bit (tavola 15) ha quattro file di frecce; Cosmetici / guardaroba
+(tavola 151) ha le stesse quattro più la quinta, che cambia il cosmetico.
+
+6.1 L'ordine delle file dall'alto in basso è: colore interfaccia, occhi, bocca, colore del Bit
+    (e nei Cosmetici, in fondo, il cosmetico)? Se no, scrivi l'ordine giusto.
 R:
 
 6.2 Quanti colori, occhi, bocche ci sono in tutto? Arriveranno altre varianti?
     [ora: 7 colori, 4 occhi, 5 bocche]
 R:
 
-6.3 La tavola 15 (personalizzazione senza frecce?) a cosa serve? Ora non la uso.
+6.3 Con la quinta freccia si scorrono solo i cosmetici già comprati nel negozio, o tutti
+    (quelli non comprati bloccati)? Si può indossarne uno solo alla volta?
 R:
 
-6.4 Si può tornare a cambiare l'aspetto del Bit dopo il primo avvio? Da dove? (Cosmetici?)
+6.4 Nei Cosmetici, OK salva e torna al menu. Serve anche lì il "Sei sicuro?"?  [no]
 R:
-
 
 7. MENU, HOME E NAVIGAZIONE
 ---------------------------
