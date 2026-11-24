@@ -5,9 +5,9 @@ else()
     set(ui_src "proto_ui.c")
 endif()
 
-idf_component_register(SRCS "main.c" "demo_ui.c" ${ui_src}
+idf_component_register(SRCS "main.c" "demo_ui.c" "bit_game.c" ${ui_src}
                        INCLUDE_DIRS "."
-                       REQUIRES bsp audio esp_timer esp_app_format)
+                       REQUIRES bsp audio bit_core esp_timer esp_app_format)
 
 # Immagini del designer convertite in C durante la build (tools/png_to_lvgl.py).
 idf_build_get_property(python PYTHON)

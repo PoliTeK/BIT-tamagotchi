@@ -64,7 +64,9 @@ void app_main(void)
         ui_create();
         bsp_unlock();
     }
-    bsp_backlight_set(80);
+#if !LCD_ROUND
+    bsp_backlight_set(80);  // sul display rotondo la luminosità è quella salvata (Impostazioni > Luce)
+#endif
     ESP_ERROR_CHECK(bsp_buttons_init(on_button, NULL));
     ESP_LOGI(TAG, "avviato");
 }

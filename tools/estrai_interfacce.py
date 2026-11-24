@@ -2,8 +2,8 @@
 """Ricava dalle tavole del designer le immagini per il display rotondo 466x466.
 
 Sorgenti (in assets/):
-- interfacce.svg: quasi tutte le schermate;
-- sicuro.svg e persona.svg: correzioni che sostituiscono "Sei sicuro?" e la personalizzazione del Bit;
+- interfacce.svg: tutte le schermate (versione di novembre 2026: niente Crea, nuove sezioni Cosmetici,
+  Luce e Suono, livelli a percorso, contatore dei punti nelle sessioni e nel negozio);
 - personalize/: occhi (file che iniziano per "o") e bocche (file che iniziano per "b") del Bit;
 - figma/bit_grande_arancione_0..3.png: i quattro fotogrammi dell'animazione del Bit (dal primo prototipo Figma).
 
@@ -48,32 +48,40 @@ R = D // 2
 NEAR_BLACK = (8, 8, 8)    # dettagli neri, distinti dal nero di sfondo
 DETAIL_MAX_PX = 1500      # un'area nera più piccola di così è un dettaglio, non lo sfondo
 
-# interfacce.svg: tavola del designer ("Tavola da disegnoN" nel file Affinity) -> nome
+# interfacce.svg: tavola del designer ("Tavola da disegnoN" nel file Affinity) -> nome.
+# Le tavole 15 (personalizzazione senza OK) e quelle non elencate non servono al firmware.
 NAMES = {
     33: "logo",
     9: "info_1", 10: "info_1_premuto", 11: "info_2", 12: "info_2_premuto", 13: "info_3", 14: "info_3_premuto",
+    # Personalizzazione del Bit: cinque file di frecce attorno al Bit e il pulsante OK
+    151: "colore", 152: "colore_ok",
+    # "Sei sicuro? potrai cambiare l'aspetto anche in seguito."
+    41: "conferma", 42: "conferma_no", 43: "conferma_si",
+    # Menu a carosello: il Bit grande, poi le sezioni (Crea non c'è più)
+    161: "home",
     16: "menu_pratica", 22: "menu_pratica_premuto",
     17: "menu_accorda", 24: "menu_accorda_premuto",
-    18: "menu_crea", 27: "menu_crea_premuto",
     19: "menu_negozio", 29: "menu_negozio_premuto",
     20: "menu_livelli", 30: "menu_livelli_premuto",
-    21: "menu_opzioni", 32: "opzioni_luce", 53: "opzioni_suono", 54: "opzioni_reset", 55: "opzioni_arresto",
+    21: "menu_opzioni", 32: "opzioni_luce", 53: "opzioni_suono", 54: "opzioni_arresto", 551: "opzioni_reset",
+    201: "menu_cosmetici", 309: "menu_cosmetici_premuto",
     23: "pratica", 34: "pratica_libero", 35: "pratica_tempo",
-    # Accordatore: la lancetta del Bit indica rosso (stonato), verde (intonato), giallo (quasi)
+    # Accordatore: la lancetta a destra indica rosso (stonato), verde (intonato), giallo (quasi)
     25: "accorda_rosso", 26: "accorda_verde", 36: "accorda_giallo",
-    # Sessione di pratica (Libero o A tempo)
-    44: "sessione_0", 45: "sessione_1", 52: "sessione_2",
+    # Sessione di pratica: Libero (onda, o linea piatta nel silenzio) e A tempo (metronomo a due fotogrammi)
+    44: "sessione_libero", 441: "sessione_silenzio", 45: "sessione_tempo_0", 52: "sessione_tempo_1",
     38: "negozio",
     39: "acquisto", 50: "acquisto_no", 51: "acquisto_si",
-    31: "livelli_0", 40: "livelli_1", 46: "livelli_2", 47: "livelli_3", 48: "livelli_4", 49: "livelli_5",
-    56: "livelli_6", None: "livelli_7",
+    # Livelli: percorso numerato; ogni tavola riempie una casella in più (305 sposta la vista ai livelli 4-6)
+    **{301 + i: f"livelli_{i}" for i in range(8)},
+    # Sottopagine delle impostazioni: tre livelli di luce e di volume
+    55: "luce_0", 552: "luce_1", 553: "luce_2",
+    554: "suono_0", 555: "suono_1", 556: "suono_2",
 }
 
-# File con poche schermate senza nome: nomi nell'ordine di lettura (dall'alto in basso, da sinistra a destra)
-ORDERED = {
-    "sicuro.svg": ["conferma", "conferma_no", "conferma_si"],
-    "persona.svg": ["colore", "colore_ok"],
-}
+# File con poche schermate senza nome: nomi nell'ordine di lettura (dall'alto in basso, da sinistra a destra).
+# Vuoto: persona.svg e sicuro.svg sono stati sostituiti dalle tavole 151-152 e 41-43 di interfacce.svg.
+ORDERED = {}
 
 # Variante -> immagine di base su cui si appoggia la toppa
 PATCHES = {
@@ -81,17 +89,26 @@ PATCHES = {
     "colore_ok": "colore",
     "conferma_no": "conferma", "conferma_si": "conferma",
     "menu_pratica_premuto": "menu_pratica", "menu_accorda_premuto": "menu_accorda",
-    "menu_crea_premuto": "menu_crea", "menu_negozio_premuto": "menu_negozio",
-    "menu_livelli_premuto": "menu_livelli",
+    "menu_negozio_premuto": "menu_negozio", "menu_livelli_premuto": "menu_livelli",
+    "menu_cosmetici_premuto": "menu_cosmetici",
     "opzioni_luce": "menu_opzioni", "opzioni_suono": "menu_opzioni", "opzioni_reset": "menu_opzioni",
     "opzioni_arresto": "menu_opzioni",
     "pratica_libero": "pratica", "pratica_tempo": "pratica",
-    "accorda_verde": "accorda_rosso", "accorda_giallo": "accorda_rosso", "accorda_riposo": "accorda_rosso",
-    "sessione_1": "sessione_0", "sessione_2": "sessione_0",
+    "accorda_verde": "accorda_rosso", "accorda_giallo": "accorda_rosso",
+    "sessione_silenzio": "sessione_libero", "sessione_tempo_1": "sessione_tempo_0",
     "acquisto_no": "acquisto", "acquisto_si": "acquisto",
-    **{f"livelli_{i}": "livelli_0" for i in range(1, 8)},
+    **{f"livelli_{i}": "livelli_0" for i in range(1, 4)},
+    **{f"livelli_{i}": "livelli_4" for i in range(5, 8)},
+    "luce_1": "luce_0", "luce_2": "luce_0", "suono_1": "suono_0", "suono_2": "suono_0",
 }
-ANIMATED = re.compile(r"(accorda|sessione|livelli)_")
+ANIMATED = re.compile(r"(accorda|sessione|livelli|luce|suono)_")
+# Differenza minima per i fotogrammi animati; il metronomo cambia solo la sfumatura (arancione/marrone)
+ANIM_THRESHOLD = {"sessione_tempo_1": 30}
+
+# Schermate con il contatore dei punti (icona moneta + "001"): il numero si cancella e lo scrive il firmware.
+HUD_SCREENS = ["sessione_libero", "sessione_silenzio", "sessione_tempo_0", "sessione_tempo_1", "negozio"]
+# Font e dimensione del contatore nelle tavole (testo "001", 36.169 px scalato di 1.153846)
+HUD_FONT = ("8-bit-Arcade-In-Medium", 36.169 * 1.153846)
 
 # Colori del Bit: palette della brand identity (brandidentity.pdf, pagina 138, "Palette colori BIT")
 BIT_COLORS = [0xFF8921, 0x6A00FF, 0xFF00FF, 0xFF0000, 0x0000FF, 0x00FFFF, 0x00FF00]
@@ -100,10 +117,10 @@ BIT_FRAMES = [ASSETS / "figma" / f"bit_grande_arancione_{i}.png" for i in range(
 # Schermate in cui il designer ha disegnato il Bit: lì il firmware mette quello personalizzato.
 # Per ognuna: (schermata da cui misurarlo, schermate da cui cancellarlo)
 BIT_SPOTS = {
-    "accorda": ("accorda_rosso", ["accorda_rosso", "accorda_verde", "accorda_giallo", "accorda_riposo"]),
-    "sessione_0": ("sessione_0", ["sessione_0"]),
-    "sessione_1": ("sessione_1", ["sessione_1"]),
-    "sessione_2": ("sessione_2", ["sessione_2"]),
+    "home": ("home", ["home"]),
+    "accorda": ("accorda_rosso", ["accorda_rosso", "accorda_verde", "accorda_giallo"]),
+    "sessione_libero": ("sessione_libero", ["sessione_libero", "sessione_silenzio"]),
+    "sessione_tempo": ("sessione_tempo_0", ["sessione_tempo_0", "sessione_tempo_1"]),
 }
 
 # Zona in cui cercare il pulsante premuto, quando la variante cambia anche altrove
@@ -322,6 +339,38 @@ def render_parts(tmp: Path):
     return sorted(eyes), sorted(mouths)
 
 
+def render_digits(fonts: Path, tmp: Path):
+    """Cifre 0-9 del contatore dei punti, con lo stesso font e la stessa dimensione delle tavole.
+    Diventano maschere A8 (il firmware le colora). Restituisce (maschere, passo tra una cifra e l'altra)."""
+    url = fonts.resolve().as_uri()
+    css = "".join(f"@font-face{{font-family:'{n}';src:url('{url}/{f}')}}" for n, f in FONT_FACES)
+    family, size = HUD_FONT
+    cell = 60
+    css += (f"html,body{{margin:0;background:#000}}div{{position:absolute;top:10px;font-family:'{family}';"
+            f"font-size:{size}px;color:#F48100;line-height:1;white-space:pre}}")
+    texts = [str(d) for d in range(10)] + ["00"]
+    html = "".join(f"<div style='left:{10 + i * cell}px'>{t}</div>" for i, t in enumerate(texts))
+    sheet = screenshot(f"<!doctype html><meta charset=utf-8><style>{css}</style>{html}",
+                       20 + len(texts) * cell, 100, tmp, "cifre")
+    boxes = []
+    for i in range(len(texts)):
+        crop = sheet.crop((10 + i * cell - 4, 0, 10 + (i + 1) * cell - 4, 100))
+        b = crop.convert("L").point(lambda v: 255 if v > 60 else 0).getbbox()
+        boxes.append((crop, b))
+    # Stessa fascia verticale per tutte le cifre, così stanno allineate
+    top = min(b[1] for _, b in boxes[:10])
+    bottom = max(b[3] for _, b in boxes[:10])
+    digits = []
+    for crop, b in boxes[:10]:
+        g = crop.crop((b[0], top, b[2], bottom)).convert("RGB")
+        mask = Image.new("L", g.size)
+        mask.putdata([min(255, round(255 * max(p) / 0xF4)) for p in g.getdata()])
+        digits.append(mask)
+    w00 = boxes[10][1][2] - boxes[10][1][0]
+    advance = w00 - digits[0].width
+    return digits, advance
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--fonts", type=Path, required=True, help="cartella con i font del designer")
@@ -344,16 +393,20 @@ def main() -> None:
         for name, c in zip(names, found):
             screens[name] = cut(sheet, *c)
 
-    # Accordatore a riposo (nessun suono): il fotogramma verde senza la lancetta, che lì è una barra
-    # orizzontale. È la seconda macchia arancione più grande; la prima è il Bit.
-    rest = screens["accorda_verde"].copy()
-    orange = components(rest, lambda p: p[0] > 200 and 90 < p[1] < 170 and p[2] < 60)
-    needle = sorted(orange, key=area)[-2]
-    # un pixel in più in alto, in basso e a sinistra per i bordi sfumati (a destra c'è il verde)
-    ImageDraw.Draw(rest).rectangle((needle[0] - 1, needle[1] - 1, needle[2] - 1, needle[3]), fill=0)
-    screens["accorda_riposo"] = rest
-
     screens = {n: mark_details(img) for n, img in screens.items()}
+
+    # Contatore dei punti: il testo "001" accanto all'icona della moneta (più basso e più largo dell'icona).
+    # Si cancella; il firmware ci scrive i punti veri con le cifre generate qui sotto.
+    hud = {}
+    for name in HUD_SCREENS:
+        texts = [b for b in components(screens[name], lambda p: max(p) > 40, join=3)
+                 if b[3] - b[1] <= 20 and 25 <= b[2] - b[0] <= 100]
+        if len(texts) != 1:
+            raise SystemExit(f"{name}: contatore dei punti non trovato ({texts})")
+        box = texts[0]
+        ImageDraw.Draw(screens[name]).rectangle((box[0] - 1, box[1] - 1, box[2], box[3]), fill=0)
+        hud[name] = box
+    digits, digit_advance = render_digits(args.fonts, tmp)
 
     # Bit disegnato nelle schermate: il gruppo arancione con più pixel (la forma d'onda è più sottile)
     def is_body(p):
@@ -373,7 +426,11 @@ def main() -> None:
         f.unlink()
     layout = {}   # nome -> (x, y) sullo schermo
     rects = {}    # zone di tocco
-    extra = []    # immagini senza posizione fissa (Bit, occhi, bocche)
+    extra = []    # immagini senza posizione fissa (Bit, occhi, bocche, cifre)
+
+    for d, mask in enumerate(digits):
+        mask.save(OUT / f"cifra_{d}_a8.png")
+        extra.append(f"cifra_{d}_a8")
 
     def save(name, img, box):
         img.crop(box).save(OUT / f"{name}.png")
@@ -441,7 +498,7 @@ def main() -> None:
 
     # Negozio: una fila per ogni freccia a sinistra
     shop_arrows = [b for b in components(screens["negozio"], lambda p: max(p) > 40, join=8) if b[2] < D // 2 - 40]
-    rects["shop_rows"] = sorted((0, b[1] - 20, D, b[3] + 20) for b in shop_arrows if b[3] - b[1] < 60)
+    rects["shop_rows"] = sorted((0, b[1] - 20, D, b[3] + 20) for b in shop_arrows if 40 <= b[3] - b[1] < 60)
 
     for name, img in screens.items():
         if name in PATCHES:
@@ -454,7 +511,8 @@ def main() -> None:
     for name, base in PATCHES.items():
         var, ref = screens[name], screens[base]
         if ANIMATED.match(name):
-            diff = ImageChops.difference(var, ref).convert("L").point(lambda v: 255 if v > 80 else 0)
+            limit = ANIM_THRESHOLD.get(name, 80)
+            diff = ImageChops.difference(var, ref).convert("L").point(lambda v: 255 if v > limit else 0)
             box = diff.getbbox()
             margin = 2
         else:
@@ -524,6 +582,14 @@ def main() -> None:
     lines.append(f"#define SHOP_ROW_COUNT {len(rects['shop_rows'])}")
     lines.append("static const round_rect_t SHOP_ROWS[SHOP_ROW_COUNT] = {"
                  + ", ".join(c_rect(b) for b in rects["shop_rows"]) + "};")
+    lines.append("")
+    lines.append("// Contatore dei punti accanto all'icona della moneta: rettangolo del testo \"001\" nelle tavole")
+    lines.append("// (il firmware ci scrive i punti con le cifre img_cifra_N_a8, allineate a sinistra)")
+    for name in ["sessione_libero", "sessione_tempo_0", "negozio"]:
+        lines.append(f"#define HUD_PUNTI_{name.upper()} {c_rect(hud[name])}")
+    lines.append(f"#define DIGIT_ADVANCE {digit_advance}   // passo tra due cifre, in pixel")
+    lines.append("#define DIGIT_COLOR 0xF48100      // arancione delle grafiche")
+    lines.append("#define DIGITS_INIT {" + ", ".join(f"&img_cifra_{d}_a8" for d in range(10)) + "}")
     HEADER.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     (OUT / "elenco.json").write_text(json.dumps({"immagini": sorted(sizes), "byte_rgb565": total}, indent=1),

@@ -1,0 +1,16 @@
+menu "BIT - gioco"
+
+    config BIT_DEMO_TIME
+        bool "Modalità demo: giorni accelerati"
+        default y
+        help
+            Un giorno virtuale dura BIT_DEMO_DAY_S secondi invece di 24 ore, e un doppio clic su BOOT
+            fa passare subito un giorno. Serve a mostrare dal vivo il Bit stanco, malato o morto.
+
+    config BIT_DEMO_DAY_S
+        int "Durata di un giorno in modalità demo (secondi)"
+        depends on BIT_DEMO_TIME
+        default 60
+        range 10 86400
+
+endmenu

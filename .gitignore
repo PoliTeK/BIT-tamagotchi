@@ -16,3 +16,4 @@ assets/build/
 
 # Firmware pronto da caricare (si pubblica nelle Release, non nel repo)
 dist/
+build-host/

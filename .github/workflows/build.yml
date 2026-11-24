@@ -6,6 +6,16 @@ on:
   pull_request:
 
 jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test delle regole del Bit sul PC
+        run: |
+          cmake -S test/host -B build-host
+          cmake --build build-host
+          ctest --test-dir build-host --output-on-failure
+
   build:
     runs-on: ubuntu-latest
     steps:
