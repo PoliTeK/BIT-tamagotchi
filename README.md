@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Il tamagotchi per chitarristi: il tuo Bit sta bene solo se ti alleni con costanza.</b><br>
-  Progetto open source di PoliTeK su Waveshare ESP32-C6-Touch-LCD-1.69.
+  Progetto open source di PoliTeK su Waveshare ESP32-C6-Touch-AMOLED-1.32 (display rotondo).
 </p>
 
 <p align="center">
@@ -44,16 +44,16 @@ La descrizione completa è in [docs/SPECIFICHE.md](docs/SPECIFICHE.md), insieme 
 
 ## Hardware
 
-Scheda: **[Waveshare ESP32-C6-Touch-LCD-1.69](https://www.waveshare.com/wiki/ESP32-C6-Touch-LCD-1.69)**
+Scheda: **[Waveshare ESP32-C6-Touch-AMOLED-1.32](https://www.waveshare.com/product/esp32-c6-touch-amoled-1.32.htm)**
 
 | | |
 |---|---|
 | Microcontrollore | ESP32-C6, RISC-V 160 MHz, 512 KB SRAM, 16 MB flash, Bluetooth LE 5 |
-| Display | ST7789V2 1,69" 240×280, touch CST816T |
-| Audio | codec ES8311, microfono, amplificatore 3 W |
-| Altro | RTC PCF85063, IMU QMI8658, caricatore LiPo, tasto laterale programmabile |
+| Display | AMOLED rotondo 1,32" 466×466 (CO5300 su QSPI), touch CST820 |
+| Audio | codec ES8311, microfono, amplificatore con speaker 8 Ω incluso |
+| Altro | caricatore LiPo, tasti PWR e BOOT. **Niente orologio (RTC)**: vedi [docs/HARDWARE.md](docs/HARDWARE.md) |
 
-Per un prototipo completo servono anche uno **speaker** e una **batteria LiPo** (connettori MX1.25), e prima o poi un **ingresso per la chitarra** migliore del microfono. Tutti i dettagli sono in [docs/HARDWARE.md](docs/HARDWARE.md).
+Il firmware supporta ancora la prima scheda usata, la ESP32-C6-Touch-LCD-1.69 (240×280): si sceglie in `menuconfig` → *BIT - scheda*, oppure si compila con `sdkconfig.defaults.lcd169` (istruzioni nel file).
 
 ## Setup (Windows + VS Code)
 
@@ -80,9 +80,30 @@ Ogni build della CI produce i binari come *artifact* di GitHub Actions. Il file 
 - dal browser, con [ESP Tool](https://espressif.github.io/esptool-js/) (Chrome o Edge): *Connect*, indirizzo `0x0`, *Program*;
 - da terminale: `python -m esptool --chip esp32c6 write_flash 0x0 bit-tamagotchi-completo.bin`.
 
-## Demo F0
+## Demo
 
-La demo attuale serve a verificare la scheda e a dare al designer un riferimento sul display vero. Sette pagine da scorrere:
+All'accensione parte l'**interfaccia del designer** per il display rotondo (tavole in `assets/*.svg`):
+
+1. il logo PoliTeK compare e sfuma; poi tre pop-up INFO (si va avanti con **AVANTI**);
+2. **personalizzazione**: il Bit è animato; le quattro file di frecce cambiano **colore**, **occhi** e **bocca** del Bit
+   e il **colore dell'interfaccia** (icone e scritte). I colori sono quelli della brand identity. **OK** e poi "Sei sicuro?";
+3. **menu a carosello** con scorrimento animato: Pratica, Accorda, Negozio, Livelli, Impostazioni (la sezione Crea è tolta per ora);
+   - **Pratica**: *Libero* mostra il Bit e l'onda; *A tempo* aggiunge il metronomo che oscilla a 80 battiti al minuto;
+   - **Accorda**: la lancetta del Bit segue il microfono: rosso stonato, giallo quasi, verde intonato (±5 cents);
+   - **Negozio**: toccando un oggetto si apre la conferma d'acquisto;
+   - **Livelli**: l'animazione del percorso;
+   - **Impostazioni** (anche con uno swipe verso l'alto): Luce, Suono (attiva o toglie i suoni), Reset, Arresto.
+
+Il Bit creato compare in tutte le schermate in cui c'è il personaggio. Ogni interazione ha un piccolo suono retrò dallo speaker.
+
+Gesti e tasti: **swipe a destra** o clic su **PWR** = indietro; **PWR** tenuto 2 secondi = spegnimento (solo a batteria);
+**BOOT** clic = avanti; **BOOT tenuto premuto** apre le pagine dei test hardware, e viceversa.
+
+Le scelte non vengono ancora salvate: dopo un riavvio si riparte dal logo.
+
+### Pagine dei test hardware (F0)
+
+Servono a verificare la scheda e a dare al designer un riferimento sul display vero. Sette pagine da scorrere:
 
 | Pagina | Cosa mostra |
 |---|---|
@@ -94,33 +115,35 @@ La demo attuale serve a verificare la scheda e a dare al designer un riferimento
 | 5 Testi | font provvisori da 12 a 28 px |
 | 6 Sistema | batteria, RAM, tempo di accensione, luminosità |
 
-Tasti: **PWR** clic = Sistema, doppio clic = Home, tenuto 2 secondi = spegnimento (solo a batteria); **BOOT** clic = pagina successiva.
+Tasti nelle pagine dei test: **PWR** clic = Sistema, doppio clic = Home, tenuto 2 secondi = spegnimento (solo a batteria); **BOOT** clic = pagina successiva.
 
-## Animazioni
+## Grafiche
 
-Le animazioni stanno in `assets/` e si convertiscono in un header C con i frame in RGB565 (servono `ffmpeg` e `ffprobe` nel PATH):
+Le schermate del display rotondo nascono dalle tavole del designer (`assets/interfacce.svg`, `sicuro.svg`, `persona.svg`, `personalize/`)
+con `tools/estrai_interfacce.py`, che le ritaglia, separa pulsanti premuti e animazioni, prepara il Bit personalizzabile
+e scrive `assets/round/` e `main/round_layout.h`. Serve Edge e i font del designer (vedi l'intestazione dello script).
+Durante la build `tools/png_to_lvgl.py` converte i PNG in C.
 
-```
-python tools/mp4_to_frames.py assets/BIT_arancione.mp4            # -> main/bit_frames.h
-python tools/mp4_to_frames.py assets/BIT_arancione.mp4 --preview preview.png
-```
-
-Questo script serve solo per il primo test. Nella fase F1 verrà sostituito da una pipeline che legge i PNG consegnati dal designer (formato nella [guida per il designer](docs/DESIGN_ASSETS.md)).
-
-I template per il designer (palette, maschera dello schermo, tela del Bit, esempi di consegna) si rigenerano con `python tools/genera_template.py` (serve Pillow).
+I template per il designer si rigenerano con `python tools/genera_template.py` (serve Pillow).
 
 ## Struttura
 
 ```
 main/
   main.c            avvio: inizializza la scheda e crea l'interfaccia
-  demo_ui.c         demo F0: le sette pagine
-  bit_frames.h      file generato, non va modificato a mano
-components/bsp/     tutto ciò che dipende dalla scheda: display, touch, LVGL, tasti, batteria
-  include/board_pins.h  pinout, preso dalla demo ufficiale Waveshare
-partitions.csv      app da 6 MB e 8 MB per i dati
+  round_ui.c        interfaccia del display rotondo
+  round_layout.h    posizioni e zone di tocco, generato da tools/estrai_interfacce.py
+  proto_ui.c        primo prototipo Figma, per la scheda LCD
+  demo_ui.c         pagine dei test hardware (F0)
+components/
+  bsp/              tutto ciò che dipende dalla scheda: display, touch, LVGL, tasti, batteria, colore dell'interfaccia
+    include/board_pins.h  pinout delle due schede, dalle demo ufficiali Waveshare
+  pitch/            rilevamento della nota (YIN in aritmetica intera), C puro
+  audio/            microfono, analisi del suono e suoni dell'interfaccia (ES8311)
+partitions.csv      app da 10 MB e 5 MB per i dati
 tools/              script lato PC
 assets/             grafica e animazioni (licenza CC BY-SA 4.0)
+  round/            schermate pronte per il display rotondo (generate)
   templates/        template per il designer
 docs/
   index.html        pagina interattiva (GitHub Pages)
@@ -134,12 +157,12 @@ docs/
 
 | Fase | Contenuto | Stato |
 |---|---|---|
-| F0 | Fondamenta: display, touch, tasti, LVGL, CI | demo pronta, da provare sulla scheda |
-| F1 | Pipeline degli asset e Bit a livelli | da fare |
-| F2 | Avvio, Home e navigazione a swipe | da fare |
-| F3 | Onboarding e salvataggio | da fare |
+| F0 | Fondamenta: display, touch, tasti, LVGL, CI | fatto (display rotondo) |
+| F1 | Pipeline degli asset e Bit a livelli | fatto |
+| F2 | Avvio, Home e navigazione a swipe | fatto |
+| F3 | Onboarding e salvataggio | onboarding fatto, salvataggio da fare |
 | F4 | Orologio e salute del Bit | da fare |
-| F5 | Accordatore | da fare |
+| F5 | Accordatore | in prova con la chitarra |
 | F6 | Training | da fare |
 | F7 | Compositore di melodie | da fare |
 | F8 | Scambio via Bluetooth | da fare |

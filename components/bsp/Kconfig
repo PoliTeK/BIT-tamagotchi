@@ -1,0 +1,16 @@
+menu "BIT - scheda"
+
+    choice BIT_BOARD
+        prompt "Scheda"
+        default BIT_BOARD_AMOLED_132
+        help
+            Scheda su cui gira il firmware. Cambia driver del display, pinout e risoluzione.
+
+        config BIT_BOARD_LCD_169
+            bool "Waveshare ESP32-C6-Touch-LCD-1.69 (240x280, ST7789)"
+
+        config BIT_BOARD_AMOLED_132
+            bool "Waveshare ESP32-C6-Touch-AMOLED-1.32 (466x466 rotondo, CO5300)"
+    endchoice
+
+endmenu

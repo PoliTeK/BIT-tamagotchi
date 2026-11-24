@@ -1,5 +1,9 @@
 CONFIG_IDF_TARGET="esp32c6"
 
+# Scheda: Waveshare ESP32-C6-Touch-AMOLED-1.32 (466x466 rotondo).
+# Per la vecchia ESP32-C6-Touch-LCD-1.69 vedi sdkconfig.defaults.lcd169
+CONFIG_BIT_BOARD_AMOLED_132=y
+
 # Flash W25Q128 da 16 MB
 CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
 CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
@@ -8,6 +12,11 @@ CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 
 # Tick a 1 ms per temporizzare bene le animazioni
 CONFIG_FREERTOS_HZ=1000
+
+# Fluidità: codice ottimizzato per la velocità, disegno di LVGL in IRAM, schermo aggiornato ogni 15 ms
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+CONFIG_LV_ATTRIBUTE_FAST_MEM_USE_IRAM=y
+CONFIG_LV_DEF_REFR_PERIOD=15
 
 # LVGL: memoria dall'heap di sistema, font provvisori
 CONFIG_LV_USE_CLIB_MALLOC=y
@@ -18,3 +27,6 @@ CONFIG_LV_FONT_MONTSERRAT_14=y
 CONFIG_LV_FONT_MONTSERRAT_16=y
 CONFIG_LV_FONT_MONTSERRAT_20=y
 CONFIG_LV_FONT_MONTSERRAT_28=y
+
+# esp_codec_dev deve usare il nuovo driver I2C, lo stesso del touch
+CONFIG_CODEC_I2C_BACKWARD_COMPATIBLE=n

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="100%" height="100%" viewBox="0 0 35 10" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:affinity="https://www.affinity.studio/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+    <g transform="matrix(1,0,0,1,-6726.415792,487.128524)">
+        <g transform="matrix(1,0,0,1,6296.038607,-21.910801)">
+            <g transform="matrix(0.62392,0,0,0.773977,158.736574,-105.14998)">
+                <rect x="435.377" y="-465.218" width="8.014" height="6.46"/>
+            </g>
+            <g transform="matrix(1.24784,0,0,0.773977,-107.904038,-100.14998)">
+                <rect x="435.377" y="-465.218" width="8.014" height="6.46"/>
+            </g>
+            <g transform="matrix(0.62392,0,0,0.773977,173.736574,-105.14998)">
+                <rect x="435.377" y="-465.218" width="8.014" height="6.46"/>
+            </g>
+            <g transform="matrix(1.24784,0,0,0.773977,-92.904038,-100.14998)">
+                <rect x="435.377" y="-465.218" width="8.014" height="6.46"/>
+            </g>
+            <g transform="matrix(0.62392,0,0,0.773977,188.736574,-105.14998)">
+                <rect x="435.377" y="-465.218" width="8.014" height="6.46"/>
+            </g>
+        </g>
+    </g>
+</svg>
