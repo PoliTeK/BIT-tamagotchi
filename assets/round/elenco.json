@@ -68,11 +68,6 @@
   "faccia_triste",
   "faccia_triste_s1",
   "home",
-  "icona_accorda",
-  "icona_cosmetici",
-  "icona_livelli",
-  "icona_negozio",
-  "icona_pratica",
   "info_1",
   "info_1_premuto",
   "info_2",
@@ -159,5 +154,5 @@
   "suono_icona_1",
   "suono_icona_2"
  ],
- "byte_rgb565": 6605078
+ "byte_rgb565": 7000254
 }

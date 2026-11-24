@@ -22,11 +22,6 @@ typedef struct {
 #define POS_COSMETICI 18, 54
 #define POS_COSMETICI_OK 166, 378
 #define POS_HOME 0, 0
-#define POS_ICONA_ACCORDA 142, 80
-#define POS_ICONA_COSMETICI 158, 100
-#define POS_ICONA_LIVELLI 178, 80
-#define POS_ICONA_NEGOZIO 152, 90
-#define POS_ICONA_PRATICA 118, 50
 #define POS_INFO_1 100, 72
 #define POS_INFO_1_PREMUTO 100, 326
 #define POS_INFO_2 102, 72
@@ -45,16 +40,16 @@ typedef struct {
 #define POS_LUCE_ICONA_0 142, 70
 #define POS_LUCE_ICONA_1 132, 58
 #define POS_LUCE_ICONA_2 122, 50
-#define POS_MENU_ACCORDA 100, 340
+#define POS_MENU_ACCORDA 100, 80
 #define POS_MENU_ACCORDA_PREMUTO 100, 342
-#define POS_MENU_COSMETICI 98, 342
+#define POS_MENU_COSMETICI 98, 100
 #define POS_MENU_COSMETICI_PREMUTO 100, 342
-#define POS_MENU_LIVELLI 98, 342
+#define POS_MENU_LIVELLI 98, 80
 #define POS_MENU_LIVELLI_PREMUTO 100, 342
-#define POS_MENU_NEGOZIO 98, 342
+#define POS_MENU_NEGOZIO 98, 90
 #define POS_MENU_NEGOZIO_PREMUTO 100, 342
 #define POS_MENU_OPZIONI 98, 90
-#define POS_MENU_PRATICA 100, 340
+#define POS_MENU_PRATICA 100, 50
 #define POS_MENU_PRATICA_PREMUTO 102, 342
 #define POS_NEGOZIO 86, 38
 #define POS_OPZIONI_ARRESTO 100, 242
@@ -137,7 +132,6 @@ typedef struct {
 #define BIT_SPOT_SESSIONE_LIBERO {148, 42, 0}
 #define BIT_SPOT_SESSIONE_TEMPO {228, 42, 0}
 #define DEFAULT_EYES 0   // il viso disegnato sul Bit nella tavola
-#define MENU_ICON_BOB 10   // saltello delle icone del menu: un pixel del loro disegno
 #define DEFAULT_MOUTH 0
 
 // Accessori del negozio (tools/estrai_interfacce.py, ACCESSORI): immagine nel negozio, immagini sul Bit
