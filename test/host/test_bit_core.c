@@ -116,6 +116,19 @@ static void test_levels(void)
     CHECK(bit_core_level(UINT32_MAX) == BIT_LEVEL_MAX);
 }
 
+static void test_battery(void)
+{
+    CHECK(bit_core_battery_percent(3000) == 0);
+    CHECK(bit_core_battery_percent(4300) == 100);
+    CHECK(bit_core_battery_percent(3800) == 45);
+    int last = 0;
+    for (int mv = 3200; mv <= 4300; mv += 10) {
+        const int p = bit_core_battery_percent(mv);
+        CHECK(p >= last && p <= 100);  // sale sempre con la tensione
+        last = p;
+    }
+}
+
 static void test_spend(void)
 {
     bit_state_t s;
@@ -135,6 +148,7 @@ int main(void)
     test_death_and_revive();
     test_levels();
     test_spend();
+    test_battery();
     if (s_failed) {
         fprintf(stderr, "%d controlli falliti\n", s_failed);
         return EXIT_FAILURE;

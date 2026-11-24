@@ -132,6 +132,14 @@
   "occhi_3_s1",
   "occhi_4",
   "occhi_4_s1",
+  "onda_dx_libero",
+  "onda_dx_tempo",
+  "onda_libero",
+  "onda_piatta_libero",
+  "onda_piatta_tempo",
+  "onda_sx_libero",
+  "onda_sx_tempo",
+  "onda_tempo",
   "opzioni_arresto",
   "opzioni_luce",
   "opzioni_reset",
@@ -148,7 +156,6 @@
   "pulsante",
   "pulsante_premuto",
   "sessione_libero",
-  "sessione_silenzio",
   "sessione_tempo_0",
   "sessione_tempo_1",
   "slider_cursore",
@@ -158,5 +165,5 @@
   "suono_icona_1",
   "suono_icona_2"
  ],
- "byte_rgb565": 6244418
+ "byte_rgb565": 5949946
 }

@@ -101,6 +101,9 @@ bool bit_core_spend(bit_state_t *s, uint32_t price);
 // Riporta in vita il Bit morto: perde tutti i punti e metà dei livelli.
 void bit_core_revive(bit_state_t *s);
 
+// Carica della batteria (0..100) dalla tensione in millivolt, con la curva di scarica di una cella Li-ion.
+uint8_t bit_core_battery_percent(int mv);
+
 #ifdef __cplusplus
 }
 #endif

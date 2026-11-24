@@ -76,7 +76,8 @@ NAMES = {
     # Accordatore: la lancetta a destra indica rosso (stonato), verde (intonato), giallo (quasi)
     25: "accorda_rosso", 26: "accorda_verde", 36: "accorda_giallo",
     # Sessione di pratica: Libero (onda, o linea piatta nel silenzio) e A tempo (metronomo a due fotogrammi)
-    44: "sessione_libero", 441: "sessione_silenzio", 45: "sessione_tempo_0", 52: "sessione_tempo_1",
+    # (l'onda sotto il Bit diventa un'immagine a parte: il firmware la fa scorrere mentre si suona)
+    44: "sessione_libero", 45: "sessione_tempo_0", 52: "sessione_tempo_1",
     38: "negozio",
     39: "acquisto", 50: "acquisto_no", 51: "acquisto_si",
     # Livelli: percorso a tre caselle per pagina, in due disegni che si alternano (301-304 e 305-308).
@@ -158,7 +159,7 @@ PATCHES = {
     "opzioni_arresto": "menu_opzioni",
     "pratica_libero": "pratica", "pratica_tempo": "pratica",
     "accorda_verde": "accorda_rosso", "accorda_giallo": "accorda_rosso",
-    "sessione_silenzio": "sessione_libero", "sessione_tempo_1": "sessione_tempo_0",
+    "sessione_tempo_1": "sessione_tempo_0",
     "acquisto_no": "acquisto", "acquisto_si": "acquisto",
     **{f"livelli_{i}": "livelli_0" for i in range(1, 4)},
     **{f"livelli_{i}": "livelli_4" for i in range(5, 8)},
@@ -168,7 +169,9 @@ ANIMATED = re.compile(r"(accorda|sessione|livelli)_")
 ANIM_THRESHOLD = {"sessione_tempo_1": 30}
 
 # Schermate con il contatore dei punti (icona moneta + "001"): il numero si cancella e lo scrive il firmware.
-HUD_SCREENS = ["sessione_libero", "sessione_silenzio", "sessione_tempo_0", "sessione_tempo_1", "negozio"]
+HUD_SCREENS = ["sessione_libero", "sessione_tempo_0", "sessione_tempo_1", "negozio"]
+# Schermate della pratica con l'onda sonora sotto il Bit (le varianti in cui cancellarla)
+WAVES = {"libero": ["sessione_libero"], "tempo": ["sessione_tempo_0", "sessione_tempo_1"]}
 # Font e dimensione del contatore nelle tavole (testo "001", 36.169 px scalato di 1.153846)
 HUD_FONT = ("8-bit-Arcade-In-Medium", 36.169 * 1.153846)
 
@@ -180,7 +183,7 @@ BIT_COLORS = [0xFF8921, 0x6A00FF, 0xFF00FF, 0xFF0000, 0x0000FF, 0x00FFFF, 0x00FF
 BIT_SPOTS = {
     "home": ("home", ["home"]),
     "accorda": ("accorda_rosso", ["accorda_rosso", "accorda_verde", "accorda_giallo"]),
-    "sessione_libero": ("sessione_libero", ["sessione_libero", "sessione_silenzio"]),
+    "sessione_libero": ("sessione_libero", ["sessione_libero"]),
     "sessione_tempo": ("sessione_tempo_0", ["sessione_tempo_0", "sessione_tempo_1"]),
 }
 
@@ -667,6 +670,38 @@ def main() -> None:
     hud_family, hud_size = HUD_FONT
     digits, digit_advance = render_glyphs(args.fonts, tmp, hud_family, hud_size, "cifre")
 
+    # Onda sonora delle sessioni: il gruppo largo sotto il Bit. Diventa una "piastrella" che si ripete
+    # (dalla prima all'ultima colonna in cui la linea di base è piena: le estremità sono piatte), la
+    # linea piatta della stessa larghezza e le due estremità smussate, che restano ferme ai lati.
+    waves = {}
+    for kind, names in WAVES.items():
+        img = screens[names[0]]
+        box = max((b for b in components(img, lambda p: max(p) > 40, join=6) if b[1] > 240),
+                  key=lambda b: b[2] - b[0])
+        strip = img.crop(box)
+        sw, sh = strip.size
+        px = strip.load()
+        lit = lambda x, y: max(px[x, y]) > 40
+        mid = 2 * BIT_CELL * 2  # una colonna dentro il primo tratto piatto
+        base_rows = [y for y in range(sh) if lit(mid, y)]
+        y0, y1 = base_rows[0], base_rows[-1] + 1
+        full = [x for x in range(sw) if all(lit(x, y) for y in range(y0, y1))]
+        cell = round(sh / pixel_grid(strip.convert("RGBA")).height)
+        a = full[0]
+        b = a + (full[-1] + 1 - a) // cell * cell  # piastrella larga un numero intero di pixel del disegno
+        tile = strip.crop((a, 0, b, sh))
+        flat = Image.new("RGB", (b - a, y1 - y0))
+        for x in range(b - a):
+            for y in range(y1 - y0):
+                flat.putpixel((x, y), px[a, y0 + y])
+        waves[kind] = dict(x=box[0] + a, y=box[1], w=b - a, h=sh, flat_y=y0, cell=cell)
+        save_wave = [(f"onda_{kind}", tile, None), (f"onda_piatta_{kind}", flat, None),
+                     (f"onda_sx_{kind}", strip.crop((0, 0, a, sh)), (box[0], box[1])),
+                     (f"onda_dx_{kind}", strip.crop((b, 0, sw, sh)), (box[0] + b, box[1]))]
+        waves[kind]["images"] = save_wave
+        for name in names:
+            ImageDraw.Draw(screens[name]).rectangle((box[0] - 1, box[1] - 1, box[2], box[3]), fill=0)
+
     # Bit disegnato nelle schermate: il gruppo arancione con più pixel (la forma d'onda è più sottile)
     def is_body(p):
         return p[0] > 200 and 100 < p[1] < 170 and p[2] < 80
@@ -696,6 +731,13 @@ def main() -> None:
 
     for d, mask in enumerate(digits):
         save_extra(f"cifra_{d}_a8", mask)
+    for kind, wave in waves.items():
+        for name, img, pos in wave["images"]:
+            img.save(OUT / f"{name}.png")
+            if pos:
+                layout[name] = pos
+            else:
+                extra.append(name)
 
     def save(name, img, box):
         img.crop(box).save(OUT / f"{name}.png")
@@ -1049,6 +1091,13 @@ def main() -> None:
     for name in ["sessione_libero", "sessione_tempo_0", "negozio"]:
         lines.append(f"#define HUD_PUNTI_{name.upper()} {c_rect(hud[name])}")
     lines.append(f"#define DIGIT_ADVANCE {digit_advance}   // passo tra due cifre, in pixel")
+    lines.append("")
+    lines.append("// Onda sonora delle sessioni: zona in cui scorre (x, y, w = larghezza della piastrella, h),")
+    lines.append("// riga della linea piatta dentro la zona, passo (un pixel del disegno)")
+    for kind, wave in waves.items():
+        lines.append(f"#define WAVE_{kind.upper()} {{{wave['x']}, {wave['y']}, {wave['w']}, {wave['h']}}}")
+        lines.append(f"#define WAVE_{kind.upper()}_FLAT_Y {wave['flat_y']}")
+    lines.append(f"#define WAVE_STEP {waves['libero']['cell']}")
     lines.append("#define DIGIT_COLOR 0xF48100      // arancione delle grafiche")
     lines.append("#define DIGITS_INIT {" + ", ".join(f"&img_cifra_{d}_a8" for d in range(10)) + "}")
     lines.append("")

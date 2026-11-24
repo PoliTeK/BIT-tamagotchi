@@ -116,6 +116,31 @@ bool bit_core_spend(bit_state_t *s, uint32_t price)
     return true;
 }
 
+// Tensione a riposo di una cella Li-ion e carica corrispondente (la scarica non è lineare)
+static const struct {
+    int mv;
+    uint8_t percent;
+} BATTERY_CURVE[] = {
+    {3300, 0}, {3500, 5}, {3600, 10}, {3700, 25}, {3750, 35}, {3800, 45},
+    {3850, 55}, {3900, 65}, {4000, 80}, {4100, 92}, {4180, 100},
+};
+
+uint8_t bit_core_battery_percent(int mv)
+{
+    const int n = sizeof(BATTERY_CURVE) / sizeof(BATTERY_CURVE[0]);
+    if (mv <= BATTERY_CURVE[0].mv) {
+        return 0;
+    }
+    for (int i = 1; i < n; i++) {
+        if (mv < BATTERY_CURVE[i].mv) {
+            const int m0 = BATTERY_CURVE[i - 1].mv, m1 = BATTERY_CURVE[i].mv;
+            const int p0 = BATTERY_CURVE[i - 1].percent, p1 = BATTERY_CURVE[i].percent;
+            return (uint8_t)(p0 + (p1 - p0) * (mv - m0) / (m1 - m0));
+        }
+    }
+    return 100;
+}
+
 void bit_core_revive(bit_state_t *s)
 {
     const uint8_t level = bit_core_level(s->points_total);

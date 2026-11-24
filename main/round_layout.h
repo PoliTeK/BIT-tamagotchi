@@ -58,6 +58,10 @@ typedef struct {
 #define POS_MENU_PRATICA 100, 340
 #define POS_MENU_PRATICA_PREMUTO 102, 342
 #define POS_NEGOZIO 86, 38
+#define POS_ONDA_DX_LIBERO 420, 262
+#define POS_ONDA_DX_TEMPO 419, 260
+#define POS_ONDA_SX_LIBERO 34, 262
+#define POS_ONDA_SX_TEMPO 33, 260
 #define POS_OPZIONI_ARRESTO 100, 242
 #define POS_OPZIONI_LUCE 100, 90
 #define POS_OPZIONI_RESET 100, 318
@@ -65,9 +69,8 @@ typedef struct {
 #define POS_PRATICA 100, 130
 #define POS_PRATICA_LIBERO 100, 132
 #define POS_PRATICA_TEMPO 94, 270
-#define POS_SESSIONE_LIBERO 34, 202
-#define POS_SESSIONE_SILENZIO 80, 260
-#define POS_SESSIONE_TEMPO_0 32, 42
+#define POS_SESSIONE_LIBERO 348, 202
+#define POS_SESSIONE_TEMPO_0 120, 42
 #define POS_SESSIONE_TEMPO_1 118, 110
 #define POS_SLIDER_CURSORE 218, 308
 #define POS_SLIDER_PIENO 46, 310
@@ -164,6 +167,14 @@ typedef struct {
 #define HUD_PUNTI_SESSIONE_TEMPO_0 {151, 60, 53, 14}
 #define HUD_PUNTI_NEGOZIO {148, 55, 53, 14}
 #define DIGIT_ADVANCE 21   // passo tra due cifre, in pixel
+
+// Onda sonora delle sessioni: zona in cui scorre (x, y, w = larghezza della piastrella, h),
+// riga della linea piatta dentro la zona, passo (un pixel del disegno)
+#define WAVE_LIBERO {40, 262, 380, 190}
+#define WAVE_LIBERO_FLAT_Y 90
+#define WAVE_TEMPO {39, 260, 380, 191}
+#define WAVE_TEMPO_FLAT_Y 90
+#define WAVE_STEP 10
 #define DIGIT_COLOR 0xF48100      // arancione delle grafiche
 #define DIGITS_INIT {&img_cifra_0_a8, &img_cifra_1_a8, &img_cifra_2_a8, &img_cifra_3_a8, &img_cifra_4_a8, &img_cifra_5_a8, &img_cifra_6_a8, &img_cifra_7_a8, &img_cifra_8_a8, &img_cifra_9_a8}
 

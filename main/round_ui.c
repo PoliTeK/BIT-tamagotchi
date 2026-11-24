@@ -161,8 +161,21 @@ static const bit_spot_t SPOT_TEMPO = BIT_SPOT_SESSIONE_TEMPO;
 static const uint32_t BIT_COLORS[] = BIT_COLOR_LIST;
 #define COUNT(a) ((int)(sizeof(a) / sizeof((a)[0])))
 
-// Pratica libera: l'onda segue il microfono (linea piatta nel silenzio). A tempo: il metronomo oscilla.
-static const placed_t SILENCE = {IMG(sessione_silenzio, SESSIONE_SILENZIO)};
+// Onda sonora sotto il Bit (libero e a tempo): nel silenzio la linea è piatta e ferma; quando si suona
+// l'onda entra da destra e scorre verso sinistra a scatti di un pixel del disegno, ripetendosi; quando il
+// suono finisce esce a sinistra e torna la linea piatta. A tempo, in più, il metronomo oscilla.
+typedef struct {
+    round_rect_t area;          // zona in cui scorre: larga quanto una piastrella dell'onda
+    int flat_y;                 // riga della linea piatta dentro la zona
+    const lv_image_dsc_t *wave, *flat;
+    placed_t left, right;       // estremità smussate, ferme ai lati
+} wave_t;
+static const wave_t WAVE_FREE = {WAVE_LIBERO, WAVE_LIBERO_FLAT_Y, &img_onda_libero, &img_onda_piatta_libero,
+                                 {IMG(onda_sx_libero, ONDA_SX_LIBERO)}, {IMG(onda_dx_libero, ONDA_DX_LIBERO)}};
+static const wave_t WAVE_BEAT = {WAVE_TEMPO, WAVE_TEMPO_FLAT_Y, &img_onda_tempo, &img_onda_piatta_tempo,
+                                 {IMG(onda_sx_tempo, ONDA_SX_TEMPO)}, {IMG(onda_dx_tempo, ONDA_DX_TEMPO)}};
+#define WAVE_MS        80    // un passo ogni 80 ms
+#define WAVE_HOLD_MS   250   // il suono "c'è" ancora per un attimo dopo l'ultimo blocco sonoro
 static const placed_t METRONOME_SWING = {IMG(sessione_tempo_1, SESSIONE_TEMPO_1)};
 static const uint8_t METERS[] = {2, 3, 4, 6};  // battiti per misura: 2/4, 3/4, 4/4, 6/8
 
@@ -219,6 +232,20 @@ static lv_obj_t *s_slider_knob;
 static lv_obj_t *s_arrows[ARROW_COSMETICI_COUNT];  // frecce della creazione, dei Cosmetici, del metronomo
 static lv_obj_t *s_button;       // pulsante con il testo scritto dal firmware (grafica del pulsante OK)
 static lv_obj_t *s_labels[LABEL_COUNT];
+static lv_obj_t *s_wave_clip;    // zona dell'onda: mostra solo le piastrelle dentro
+static lv_obj_t *s_wave_tiles[3];
+static lv_obj_t *s_wave_ends[2];
+static lv_timer_t *s_wave_timer;
+#define BATT_Y      30   // batteria in cima, sopra la tendina delle impostazioni
+#define BATT_W      70
+#define BATT_H      36
+#define BATT_LINE   5    // spessore del contorno, come i pulsanti delle tavole
+#define BATT_STEP   5    // il riempimento cresce a quadretti
+#define BATT_INNER  (BATT_W - 4 * BATT_LINE)
+static lv_obj_t *s_batt;         // batteria nelle impostazioni (contorno, polo, riempimento, percentuale)
+static lv_obj_t *s_batt_fill;
+static lv_obj_t *s_batt_label;
+static lv_timer_t *s_batt_timer;
 static lv_obj_t *s_blink;        // copre per un attimo la freccia toccata
 static lv_obj_t *s_cover[2];     // rettangoli neri che nascondono parti di una tavola
 static lv_timer_t *s_audio_timer;
@@ -516,6 +543,129 @@ static void slide_menu(int dir)
 static void drop_cb(void *obj, int32_t y)
 {
     lv_obj_set_y(obj, y);
+    lv_obj_set_y(s_batt, y - (OPT_BASE.y - BATT_Y));  // la batteria scende con la tendina
+}
+
+/* ---------- Onda sonora ---------- */
+
+enum { TILE_FLAT, TILE_WAVE };
+static struct {
+    const wave_t *w;
+    int pos;            // scorrimento dentro la prima piastrella, 0..larghezza
+    uint8_t kind[3];    // piastrelle visibili, da sinistra
+    bool moving;
+    bool sound;
+    uint32_t last_sound;
+} s_wave;
+
+static void wave_draw(void)
+{
+    const int tw = s_wave.w->area.w;
+    for (int i = 0; i < 3; i++) {
+        lv_obj_t *t = s_wave_tiles[i];
+        if (s_wave.kind[i] == TILE_WAVE) {
+            lv_image_set_src(t, s_wave.w->wave);
+            lv_obj_set_pos(t, i * tw - s_wave.pos, 0);
+        } else {
+            lv_image_set_src(t, s_wave.w->flat);
+            lv_obj_set_pos(t, i * tw - s_wave.pos, s_wave.w->flat_y);
+        }
+    }
+}
+
+static void wave_show(const wave_t *w)
+{
+    s_wave = (typeof(s_wave)){.w = w};
+    lv_obj_set_pos(s_wave_clip, w->area.x, w->area.y);
+    lv_obj_set_size(s_wave_clip, w->area.w, w->area.h);
+    lv_obj_remove_flag(s_wave_clip, LV_OBJ_FLAG_HIDDEN);
+    set_img(s_wave_ends[0], &w->left);
+    set_img(s_wave_ends[1], &w->right);
+    wave_draw();
+    lv_timer_resume(s_wave_timer);
+}
+
+static void wave_hide(void)
+{
+    lv_obj_add_flag(s_wave_clip, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(s_wave_ends[0], LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(s_wave_ends[1], LV_OBJ_FLAG_HIDDEN);
+    lv_timer_pause(s_wave_timer);
+}
+
+// C'è suono? (dall'analisi del microfono, ogni AUDIO_MS)
+static void wave_sound(bool sounding)
+{
+    const uint32_t now = lv_tick_get();
+    if (sounding) {
+        s_wave.last_sound = now;
+        if (!s_wave.moving) {
+            // Linea piatta ferma: l'onda entra subito da destra
+            s_wave.pos = 0;
+            s_wave.kind[0] = TILE_FLAT;
+            s_wave.kind[1] = s_wave.kind[2] = TILE_WAVE;
+            s_wave.moving = true;
+        }
+    }
+    s_wave.sound = sounding || (now - s_wave.last_sound) < WAVE_HOLD_MS;
+}
+
+// Un passo verso sinistra; le piastrelle che entrano sono onda se c'è suono, linea piatta se no
+static void wave_timer_cb(lv_timer_t *t)
+{
+    if (!s_wave.moving) {
+        return;
+    }
+    s_wave.pos += WAVE_STEP;
+    if (s_wave.pos >= s_wave.w->area.w) {
+        s_wave.pos -= s_wave.w->area.w;
+        s_wave.kind[0] = s_wave.kind[1];
+        s_wave.kind[1] = s_wave.kind[2];
+        s_wave.kind[2] = s_wave.sound ? TILE_WAVE : TILE_FLAT;
+    }
+    // Si vedono la prima piastrella e, se la zona è spostata, la seconda
+    if (!s_wave.sound && s_wave.kind[0] == TILE_FLAT && (s_wave.pos == 0 || s_wave.kind[1] == TILE_FLAT)) {
+        // L'onda è uscita a sinistra: linea piatta e ferma
+        s_wave.moving = false;
+        s_wave.pos = 0;
+        s_wave.kind[0] = TILE_FLAT;
+    }
+    wave_draw();
+}
+
+/* ---------- Batteria (nelle impostazioni) ---------- */
+
+static void battery_update(lv_timer_t *t)
+{
+    // Media di qualche lettura: l'ADC è rumoroso
+    int sum = 0, n = 0;
+    for (int i = 0; i < 8; i++) {
+        const int mv = bsp_battery_mv();
+        if (mv > 0) {
+            sum += mv;
+            n++;
+        }
+    }
+    if (!n) {
+        lv_obj_set_width(s_batt_fill, 0);
+        lv_label_set_text(s_batt_label, "--");
+        return;
+    }
+    const int percent = bit_core_battery_percent(sum / n);
+    int fill = percent * BATT_INNER / 100 / BATT_STEP * BATT_STEP;
+    if (percent > 0 && fill < BATT_STEP) {
+        fill = BATT_STEP;  // finché c'è carica si vede almeno un quadretto
+    }
+    lv_obj_set_width(s_batt_fill, fill);
+    lv_label_set_text_fmt(s_batt_label, "%d%%", percent);
+}
+
+static void battery_show(void)
+{
+    battery_update(NULL);
+    lv_obj_remove_flag(s_batt, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_move_foreground(s_batt);
+    lv_timer_resume(s_batt_timer);
 }
 
 /* ---------- Sessione di pratica ---------- */
@@ -620,9 +770,7 @@ static void audio_timer_cb(lv_timer_t *t)
             lv_obj_add_flag(s_labels[1], LV_OBJ_FLAG_HIDDEN);
         }
     } else if (s_state == S_LIBERO || s_state == S_TEMPO) {
-        if (s_state == S_LIBERO) {
-            set_img(s_patch, a.sounding ? NULL : &SILENCE);
-        }
+        wave_sound(a.sounding);
     }
 }
 
@@ -936,6 +1084,9 @@ static void show(state_t state)
     lv_obj_add_flag(s_cover[0], LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(s_cover[1], LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(s_button, LV_OBJ_FLAG_HIDDEN);
+    wave_hide();
+    lv_obj_add_flag(s_batt, LV_OBJ_FLAG_HIDDEN);
+    lv_timer_pause(s_batt_timer);
     s_tbtn.on = false;
     for (int i = 0; i < ARROW_COSMETICI_COUNT; i++) {
         lv_obj_add_flag(s_arrows[i], LV_OBJ_FLAG_HIDDEN);
@@ -995,10 +1146,11 @@ static void show(state_t state)
         case S_TEMPO:
             if (state == S_LIBERO) {
                 set_img(s_base, &(placed_t){IMG(sessione_libero, SESSIONE_LIBERO)});
-                set_img(s_patch, &SILENCE);
+                wave_show(&WAVE_FREE);
                 bit_place(&SPOT_LIBERO);
             } else {
                 set_img(s_base, &(placed_t){IMG(sessione_tempo_0, SESSIONE_TEMPO_0)});
+                wave_show(&WAVE_BEAT);
                 bit_place(&SPOT_TEMPO);
                 lv_timer_set_period(s_metro_timer, 60000 / st()->bpm);
                 lv_timer_reset(s_metro_timer);
@@ -1041,6 +1193,7 @@ static void show(state_t state)
             lv_anim_set_duration(&a, (old == S_LUCE || old == S_SUONO || old == S_DIALOG) ? 1 : DROP_MS);
             lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
             lv_anim_start(&a);
+            battery_show();
             break;
         }
         case S_LUCE:
@@ -1640,6 +1793,52 @@ void round_ui_create(void)
             lv_obj_set_style_image_recolor_opa(s_level_digits[i][j], LV_OPA_COVER, 0);
         }
     }
+    s_wave_clip = lv_obj_create(s_scr);
+    lv_obj_remove_style_all(s_wave_clip);
+    lv_obj_remove_flag(s_wave_clip, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(s_wave_clip, LV_OBJ_FLAG_HIDDEN);
+    for (int i = 0; i < 3; i++) {
+        s_wave_tiles[i] = lv_image_create(s_wave_clip);
+        lv_obj_remove_flag(s_wave_tiles[i], LV_OBJ_FLAG_CLICKABLE);
+    }
+    s_wave_ends[0] = new_image();
+    s_wave_ends[1] = new_image();
+    s_wave_timer = lv_timer_create(wave_timer_cb, WAVE_MS, NULL);
+    lv_timer_pause(s_wave_timer);
+
+    // Batteria: contorno con il polo a destra, riempimento a quadretti, percentuale in Pixel Operator
+    s_batt = lv_obj_create(s_scr);
+    lv_obj_remove_style_all(s_batt);
+    lv_obj_remove_flag(s_batt, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(s_batt, 200, BATT_H);
+    lv_obj_set_pos(s_batt, (LV_HOR_RES - 200) / 2, BATT_Y);
+    lv_obj_add_flag(s_batt, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_t *body = lv_obj_create(s_batt);
+    lv_obj_remove_style_all(body);
+    lv_obj_set_style_border_color(body, lv_color_hex(ORANGE), 0);
+    lv_obj_set_style_border_width(body, BATT_LINE, 0);
+    lv_obj_set_style_border_opa(body, LV_OPA_COVER, 0);
+    lv_obj_set_size(body, BATT_W, BATT_H);
+    lv_obj_set_pos(body, 20, 0);
+    lv_obj_t *cap = lv_obj_create(s_batt);
+    lv_obj_remove_style_all(cap);
+    lv_obj_set_style_bg_color(cap, lv_color_hex(ORANGE), 0);
+    lv_obj_set_style_bg_opa(cap, LV_OPA_COVER, 0);
+    lv_obj_set_size(cap, BATT_LINE, BATT_H / 2);
+    lv_obj_set_pos(cap, 20 + BATT_W, BATT_H / 4);
+    s_batt_fill = lv_obj_create(s_batt);
+    lv_obj_remove_style_all(s_batt_fill);
+    lv_obj_set_style_bg_color(s_batt_fill, lv_color_hex(ORANGE), 0);
+    lv_obj_set_style_bg_opa(s_batt_fill, LV_OPA_COVER, 0);
+    lv_obj_set_pos(s_batt_fill, 20 + 2 * BATT_LINE, 2 * BATT_LINE);
+    lv_obj_set_size(s_batt_fill, 0, BATT_H - 4 * BATT_LINE);
+    s_batt_label = ui_label(s_batt, UI_FONT_TEXT);
+    lv_obj_set_width(s_batt_label, 90);
+    lv_obj_set_style_text_align(s_batt_label, LV_TEXT_ALIGN_LEFT, 0);
+    lv_obj_align(s_batt_label, LV_ALIGN_LEFT_MID, 20 + BATT_W + BATT_LINE + 12, 0);
+    s_batt_timer = lv_timer_create(battery_update, 5000, NULL);
+    lv_timer_pause(s_batt_timer);
+
     s_slider_empty = new_image();
     s_slider_clip = lv_obj_create(s_scr);
     lv_obj_remove_style_all(s_slider_clip);
