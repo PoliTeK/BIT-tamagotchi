@@ -32,6 +32,17 @@ void bsp_backlight_set(uint8_t percent)
     bsp_panel_set_brightness(percent);
 }
 
+void bsp_display_power(bool on)
+{
+    if (on) {
+        esp_lcd_panel_disp_on_off(s_panel, true);
+        bsp_panel_set_brightness(s_brightness);
+    } else {
+        bsp_panel_set_brightness(0);
+        esp_lcd_panel_disp_on_off(s_panel, false);
+    }
+}
+
 uint8_t bsp_backlight_get(void)
 {
     return s_brightness;

@@ -12,120 +12,124 @@ Se non sei sicuro di quale schermata intendo, il numero tra parentesi (tavola 25
 
 1.1 Quando un minuto di pratica "vale"? Basta suonare qualcosa, o serve suonare note intonate?
     [provvisorio: almeno il 70% del minuto con note intonate]
-R:
+R: serve suonare le note intonate, almeno una buona parte
 
 1.2 Quanti punti vale un minuto valido in modalità LIBERO?  [1]
-R:
+R: i punti servono sia per acquistare i cosmetici e sia per salire di livello. la curva deve essere logaritmica, all'inizio è piu facile guadagnare punti e salire di livello ma piu si va avanti e piu si dovrà spingere
 
 1.3 Quanti punti vale un minuto valido in modalità A TEMPO (con il metronomo)?  [2, cioè il doppio]
-R:
+R: vedi risposta di prima
 
 1.4 In modalità A TEMPO bisogna suonare a tempo con il metronomo perché conti, o basta suonare?
-R:
+R: basta suonare, ma sempre intonato
 
 1.5 A che velocità va il metronomo (BPM)? Si può cambiare? Se sì, come (frecce, tocco, tasto)?
     [80 BPM fisso]
-R:
+R: si deve poter cambiare sia la velocità che la metrica. per il momento trova una soluzione, poi faremo delle grafiche dedicate
 
 1.6 I punti si vedono salire durante la sessione (contatore "001" nelle tavole 44/45)?
     Il numero mostrato è il saldo totale o solo i punti guadagnati in questa sessione?
-R:
+R: si, i punti sono il saldo totale
 
 1.7 Come finisce una sessione? Basta tornare indietro, o c'è una durata fissa / un riepilogo finale?
-R:
+R: riepilogo finale con alcune informazioni e dati
 
 1.8 Cosa fa il Bit durante la sessione quando suono bene, quando sbaglio, quando smetto?
     (salta, cambia espressione, niente...)
-R:
+R: puoi prendere le espressioni dalle tavole 25, 26, 36. BIT deve interagire in base a come procede la sessione
 
 1.9 C'è un massimo di punti guadagnabili al giorno?
-R:
+R: no
 
 
 2. SALUTE DEL BIT
 -----------------
 
 2.1 Qual è l'obiettivo giornaliero di pratica (minuti al giorno)?  [30 minuti]
-R:
+R: minimo 30 minuti continui, meglio se impostabile
 
 2.2 Dopo quanti giorni senza raggiungere l'obiettivo il Bit diventa:
     - stanco?   [dopo 2 giorni]
     - malato?   [dopo 4 giorni]
     - morto?    [dopo 6 giorni]
-R:
+R: perfetto come hai proposto tu
 
 2.3 Come si vede che il Bit è stanco / malato / morto? Arriveranno grafiche apposite,
     oppure va bene un effetto fatto da me (più lento, sbiadito, grigio e fermo)?
-R:
+R: arriveranno grafiche apposite, lo stanco puoi usare quello di tavola 36, malato di tavola 25. per il momento veditela tu poi arriveranno altre grafiche
 
 2.4 Cosa succede quando il Bit muore? Si perdono i punti? Gli oggetti comprati? Il livello?
     [si perdono solo i punti da spendere; oggetti e livello restano]
-R:
+R: puoi riportarlo in vita ma perdi tutti i punti e si perdi metà dei livelli raggiunti
 
 2.5 Come si fa rinascere il Bit? Basta allenarsi di nuovo, o si ricomincia da capo
     (nuova personalizzazione)?  [basta raggiungere l'obiettivo di un giorno]
-R:
+R: per farlo tornare in vita spendi tutti i tuoi punti, ma non riparte da capo
 
 2.6 Stanco o malato, il Bit guarisce subito quando raggiungo l'obiettivo, o solo il giorno dopo?
     [subito]
-R:
+R: subito
 
 2.7 Il dispositivo non ha un orologio: il tempo conta solo mentre è acceso.
     Va bene così per la demo? (Per la demo un giorno dura 60 secondi, e doppio clic su BOOT
     = giorno successivo.)
-R:
+R: se è possibile, vorrei simulare lo spegnimento ma lasciarlo acceso con la batteria in modo da continuare a contare il tempo. 
 
 
 3. NEGOZIO E COSMETICI
 ----------------------
 
 3.1 Cosa si compra nel negozio? (accessori da indossare, colori, occhi/bocche nuovi, sfondi...)
-R:
+R: si comprano accessori da mettere sopra il BIT
 
 3.2 Elenco degli oggetti con prezzo. Se c'è già, basta un file o un elenco qui sotto.
     (nome - prezzo - dove si mette: testa / faccia / corpo)
-R:
+R: da decidere, per ora gli unici oggetti che abbiamo il fiocco rosa, gli occhiali con le lenti rosse, e lo squalo. per ognuno di essi il costo è di 50 punti
 
 3.3 Il negozio mostra un oggetto alla volta (tavola 38) e le frecce scorrono gli oggetti?
     Le tre fasce della tavola 38 sono tre oggetti diversi o oggetto / prezzo / pulsante?
-R:
+R: nella tavola 38 sono 3 oggetti diversi. il prezzo puo essere inserito nelle tavole 39, 50 51, che sono le schermate di conferma. deve comparire però con lo stesso font "pixel operator". anche se in altre sezioni aggiungi testo o numeri usa sempre lo stesso font
 
 3.4 Cosa succede se non ho abbastanza punti? (oggetto grigio, lucchetto, messaggio, niente)
-R:
+R: oggetto grigio
 
 3.5 Un oggetto già comprato come si riconosce nel negozio?
-R:
+R: non è piu presente in negozio, e compare nel guardaroba
 
 3.6 Ci sono oggetti gratuiti o sbloccati dal livello invece che dai punti?
-R:
+R: un oggetto si sblocca ogni 10 livelli. lo si vede dentro il negozio sempre in grigio, e quando ci clicci sopra esce scritto che verrà sbloccato al livello x
 
-3.7 Le grafiche degli oggetti (pixel art) arriveranno dal designer? In che dimensione/formato?
-R:
+3.7 COSMETICI (tavole 201/309): cosa si fa lì esattamente?
+    Si sceglie quale oggetto già comprato indossare? Si può indossare più di un oggetto insieme?
+R: puoi indossare solo un oggetto alla volta, in quella schermata si seleziona quale
 
-3.8 Nella tavola "Vuoi aquistare questo elemento?" (39) c'è il refuso "aquistare":
+3.8 Le grafiche degli oggetti (pixel art) arriveranno dal designer? In che dimensione/formato?
+R: si arriveranno dopo. inventane qualcuno adesso simpatico, tipo un joint :). la dimensione pixel delle grafiche degli oggetti sono dimenionate in base al BIT su cui è messo l'oggetto
+
+3.9 Nella tavola "Vuoi aquistare questo elemento?" (39) c'è il refuso "aquistare":
     lo correggete nell'SVG?
-R:
+R: se puoi correggilo tu, sempre stesso font
 
 
 4. LIVELLI
 ----------
 
 4.1 Quanti punti totali servono per ogni livello?  [1: 10, 2: 30, 3: 70, 4: 150, 5: 310, 6: 630]
-R:
+R: non guardare ancora questo aspetto ci arriveremo quando parleremo dell'attività in specifico
 
 4.2 Le tavole 301-308 mostrano 8 stati del percorso (caselle 1-3 e 4-6).
     Ho capito bene che ogni tavola corrisponde a un livello? Quale tavola per quale livello?
     [ora: livello 0 = tavola 301, 1 = 302, 2 = 303, 3 = 304, 4 = 306, 5 = 307, 6 = 308; 305 non usata]
-R:
+R: esattamente, quando si arriva ai punti necessari per salire di livelo va in avanti e si procede
 
 4.3 Cosa sblocca ogni livello? (oggetti, colori, niente: è solo un traguardo)
-R:
+R: è solo un traguardo, tranne per gli oggetti ogni 10 livelli
 
 4.4 Il livello può scendere (per esempio se il Bit muore)?  [no]
-R:
+R: se bit muore perdi la metà dei livelli
 
 4.5 Nella schermata Livelli serve mostrare quanti punti mancano al livello successivo?
-R:
+R: si
 
 
 5. ACCORDATORE
@@ -133,70 +137,68 @@ R:
 
 5.1 Quali accordature servono? (Standard EADGBE, Drop D, mezzo tono sotto, altre?)
     Come si sceglie l'accordatura (frecce, tocco, nelle impostazioni)?
-R:
+R: iniziamo con l'accordatura standard, ma valutiamo anche altri tipi per esempio a 430 Hz
 
 5.2 Nelle tavole 25/26/36 il Bit ha tre espressioni diverse (rosso/verde/giallo).
     È giusto: rosso = arrabbiato, giallo = triste/perplesso, verde = felice?
     Il Bit sull'accordatore deve avere il colore/occhi/bocca personalizzati, o resta quello delle tavole?
-R:
+R: in ogni schermata BIT deve rimanere personalizzato come scelto. le espressioni nell'accordatore devono rifarsi a quelle delle tavole
 
 5.3 Quando non suona niente cosa si vede? (ora: lancetta sul rosso)
-R:
+R: lancetta sul giallo, tavola 36
 
 5.4 Va mostrata la corda rilevata (E, A, D...) e la direzione (tira / allenta)? Dove?
-R:
+R: corda si, direzione no
 
 5.5 Quando una corda è accordata (verde stabile) succede qualcosa? (saltello, suono, si passa
     alla corda successiva)
-R:
+R: rimane la schermata della tavola 26
 
 5.6 L'accordatura dà punti?  [no]
-R:
+R: no
 
 
-6. PERSONALIZZAZIONE E COSMETICI
---------------------------------
+6. PERSONALIZZAZIONE (tavola 151)
+---------------------------------
 
-Già deciso: la creazione del Bit (tavola 15) ha quattro file di frecce; Cosmetici / guardaroba
-(tavola 151) ha le stesse quattro più la quinta, che cambia il cosmetico.
-
-6.1 L'ordine delle file dall'alto in basso è: colore interfaccia, occhi, bocca, colore del Bit
-    (e nei Cosmetici, in fondo, il cosmetico)? Se no, scrivi l'ordine giusto.
-R:
+6.1 Ci sono cinque file di frecce. Dall'alto in basso, cosa cambia ognuna?
+    [ora: 1 colore del Bit, 2 occhi, 3 bocca, 4 colore dell'interfaccia, 5 niente]
+R: già spiegato 
 
 6.2 Quanti colori, occhi, bocche ci sono in tutto? Arriveranno altre varianti?
     [ora: 7 colori, 4 occhi, 5 bocche]
-R:
+R: per ora queste poi arriveranno altre, alcune comprabili e sbloccabili con il livello
 
-6.3 Con la quinta freccia si scorrono solo i cosmetici già comprati nel negozio, o tutti
-    (quelli non comprati bloccati)? Si può indossarne uno solo alla volta?
-R:
+6.3 La tavola 15 (personalizzazione senza frecce?) a cosa serve? Ora non la uso.
+R: è sbagliata, non la mettere
 
-6.4 Nei Cosmetici, OK salva e torna al menu. Serve anche lì il "Sei sicuro?"?  [no]
-R:
+6.4 Si può tornare a cambiare l'aspetto del Bit dopo il primo avvio? Da dove? (Cosmetici?)
+R: si
+
 
 7. MENU, HOME E NAVIGAZIONE
 ---------------------------
 
 7.1 La tavola 161 (Bit grande da solo) è la "home", cioè la prima voce del carosello?
     Cosa si può fare lì (toccarlo, vedere salute/punti)?
-R:
+R: c'è il bit e se lo tocchi saltella e fa un suono monotono
 
 7.2 L'ordine del carosello è giusto?
     [ora: Bit, Pratica, Accorda, Negozio, Livelli, Impostazioni, Cosmetici, poi ricomincia]
-R:
+R: impostazioni si devono aprire con uno scroll dall'alto verso il basso (come fosse un menu a tendina).
+ l'ordine giusto è Bit, Pratica, Accorda, Livelli, Negozio, Cosmetici, ricomincia
 
 7.3 Gesti: ora swipe a sinistra/destra cambia voce, swipe a destra nelle schermate torna indietro,
     swipe verso l'alto apre le Impostazioni da ovunque. Va bene?
-R:
+R: swipe dall'alto apre le impostazione sempre
 
 7.4 Tasti fisici: PWR clic = indietro, PWR tenuto = spegni; BOOT clic = avanti/voce successiva.
     Va bene? Servono altre funzioni sui tasti?
-R:
+R: il tasto boot non è usato. PWR clic = accendi, PWR clic = sospendi schermo, PWR tenuto premuto per 5 secondi lo spegne ma salvando tutto, se è possibile continua a contare i giorni. molto simile al tasto di uno smartphone
 
 7.5 Dopo quanto tempo senza tocchi lo schermo si spegne? (tranne durante pratica e accordatore)
     [60 secondi]
-R:
+R: 3 minuti
 
 
 8. IMPOSTAZIONI
@@ -204,18 +206,18 @@ R:
 
 8.1 LUCE (tavole 55/552/553): tre livelli. Che luminosità per ognuno?  [30%, 65%, 100%]
     Come si cambia: tocco a sinistra/destra, sulle tacche, frecce?
-R:
+R: si cambia con lo slider, in modo continuo non a scatti. le grafiche delle tavole indicano dove l'icona del sole cambia, ma lo slider deve essere fluido
 
 8.2 SUONO (tavole 554/555/556): tre livelli = volume basso/medio/alto? Esiste "muto"?
     Che suoni fa il Bit (clic sui pulsanti, saltelli, accordatura riuscita, metronomo)?
-R:
+R: stessa cosa della luce, slider fluido
 
 8.3 ARRESTO: spegne subito o chiede conferma? Serve una tavola di conferma?  [spegne subito]
-R:
+R: chiede conferma
 
 8.4 RESET: cancella il Bit e riparte dal primo avvio. Ora va toccato due volte entro 3 secondi.
     Serve una tavola di conferma dedicata ("Vuoi cancellare il tuo Bit?")?
-R:
+R: chiede conferma
 
 
 9. ALTRO
@@ -228,4 +230,5 @@ R:
 R:
 
 9.3 Altre note:
-R:
+R: c'è una correzzione nella tavola 11, la schermata corretta è in tavola disegno 11 corretta.svg
+ho aggiunto anche animazione bit.svg che mostra l'animazione di BIT che apre e chiude gli occhi

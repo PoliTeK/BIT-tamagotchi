@@ -444,7 +444,7 @@ static void page_system(lv_obj_t *tile)
 
     lv_obj_t *keys = label_create(tile, &lv_font_montserrat_12, COL_MUTED,
                                   "PWR: clic = Sistema, 2 clic = Home\n"
-                                  "PWR tenuto 2 s = spegni (a batteria)\n"
+                                  "PWR tenuto 5 s = spegni (a batteria)\n"
                                   "BOOT: clic = pagina successiva");
     lv_obj_set_style_text_line_space(keys, 3, 0);
     lv_obj_align(keys, LV_ALIGN_BOTTOM_MID, 0, -30);

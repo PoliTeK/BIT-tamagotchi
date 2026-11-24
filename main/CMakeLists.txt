@@ -1,12 +1,16 @@
 # Interfaccia del designer: una per scheda
 if(CONFIG_BIT_BOARD_AMOLED_132)
-    set(ui_src "round_ui.c")
+    set(ui_src "round_ui.c" "bit_view.c" "ui_font.c")
+    # Font Pixel Operator (CC0, assets/fonts) per i testi scritti dal firmware
+    set(ui_embed "../assets/fonts/PixelOperator.ttf")
 else()
     set(ui_src "proto_ui.c")
+    set(ui_embed "")
 endif()
 
 idf_component_register(SRCS "main.c" "demo_ui.c" "bit_game.c" ${ui_src}
                        INCLUDE_DIRS "."
+                       EMBED_FILES ${ui_embed}
                        REQUIRES bsp audio bit_core esp_timer esp_app_format)
 
 # Immagini del designer convertite in C durante la build (tools/png_to_lvgl.py).

@@ -5,6 +5,8 @@
 #include "freertos/queue.h"
 #include "esp_check.h"
 #include "esp_log.h"
+#include "esp_sleep.h"
+#include "driver/rtc_io.h"
 #include "esp_adc/adc_oneshot.h"
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
@@ -15,7 +17,8 @@
 #include "bsp_priv.h"
 #include "board_pins.h"
 
-#define LONG_PRESS_MS 2000
+#define LONG_PRESS_MS     2000  // BOOT tenuto premuto
+#define PWR_LONG_PRESS_MS 5000  // PWR tenuto premuto: spegnimento, come il tasto di uno smartphone
 
 static const char *TAG = "bsp_power";
 
@@ -73,6 +76,26 @@ void bsp_power_off(void)
     gpio_set_level(BAT_EN_PIN, 0);
 }
 
+void bsp_deep_sleep(void)
+{
+    ESP_LOGI(TAG, "spento (deep sleep): si riaccende con il tasto PWR");
+    bsp_display_power(false);
+    // Il tasto è ancora premuto: si aspetta il rilascio, altrimenti la scheda si risveglierebbe subito
+    while (gpio_get_level(BTN_PWR_PIN) == 0) {
+        vTaskDelay(pdMS_TO_TICKS(20));
+    }
+    vTaskDelay(pdMS_TO_TICKS(100));
+    // L'alimentazione da batteria resta accesa anche durante il sonno
+    gpio_set_level(BAT_EN_PIN, 1);
+    gpio_hold_en(BAT_EN_PIN);  // pin LP: il blocco vale anche in deep sleep
+    rtc_gpio_init(BTN_PWR_PIN);
+    rtc_gpio_set_direction(BTN_PWR_PIN, RTC_GPIO_MODE_INPUT_ONLY);
+    rtc_gpio_pulldown_dis(BTN_PWR_PIN);
+    rtc_gpio_pullup_en(BTN_PWR_PIN);
+    esp_sleep_enable_ext1_wakeup_io(1ULL << BTN_PWR_PIN, ESP_EXT1_WAKEUP_ANY_LOW);
+    esp_deep_sleep_start();
+}
+
 // Gira nel task di esp_timer, che fa anche da tick a LVGL: qui si accoda e basta.
 static void button_event(void *handle, void *data)
 {
@@ -96,7 +119,7 @@ static void button_event(void *handle, void *data)
 static esp_err_t button_add(gpio_num_t pin, bsp_button_t id)
 {
     const button_config_t cfg = {
-        .long_press_time = LONG_PRESS_MS,
+        .long_press_time = id == BSP_BUTTON_PWR ? PWR_LONG_PRESS_MS : LONG_PRESS_MS,
     };
     const button_gpio_config_t gpio_cfg = {
         .gpio_num = pin,
@@ -136,6 +159,7 @@ esp_err_t bsp_buttons_init(bsp_button_cb_t cb, void *ctx)
     s_button_queue = xQueueCreate(8, sizeof(button_msg_t));
     ESP_RETURN_ON_FALSE(s_button_queue, ESP_ERR_NO_MEM, TAG, "coda pulsanti");
     ESP_RETURN_ON_ERROR(button_add(BTN_BOOT_PIN, BSP_BUTTON_BOOT), TAG, "BOOT");
+    rtc_gpio_deinit(BTN_PWR_PIN);  // dopo il deep sleep il tasto è ancora un pin RTC
 
     const gpio_config_t pwr_cfg = {
         .pin_bit_mask = 1ULL << BTN_PWR_PIN,
@@ -152,6 +176,7 @@ esp_err_t bsp_power_init(void)
         .pin_bit_mask = 1ULL << BAT_EN_PIN,
         .mode = GPIO_MODE_OUTPUT,
     };
+    gpio_hold_dis(BAT_EN_PIN);  // bloccato alto durante il deep sleep
     ESP_RETURN_ON_ERROR(gpio_config(&cfg), TAG, "BAT_EN");
     gpio_set_level(BAT_EN_PIN, 1);
     return battery_init();

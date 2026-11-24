@@ -19,8 +19,11 @@ esp_err_t bit_store_save(const bit_state_t *s);
 // Cancella lo stato salvato (reset del Bit).
 esp_err_t bit_store_erase(void);
 
-// Orologio virtuale: secondi trascorsi a dispositivo acceso, ripartendo dal valore salvato.
+// Orologio virtuale: secondi trascorsi, ripartendo dal valore salvato. Dopo uno spegnimento simulato
+// (deep sleep preparato con bit_clock_prepare_sleep) conta anche il tempo passato da spento.
 void bit_clock_start(uint64_t saved_s);
+// Da chiamare subito prima del deep sleep.
+void bit_clock_prepare_sleep(void);
 uint64_t bit_clock_now_s(void);
 // Salto in avanti (modalità demo: un giorno con un doppio clic).
 void bit_clock_skip(uint64_t seconds);

@@ -37,8 +37,14 @@ typedef struct {
     tune_t tune;
 } pitch_note_t;
 
-// Corda dell'accordatura standard (E2 A2 D3 G3 B3 E4) più vicina a freq_hz.
+// Corda dell'accordatura standard (E2 A2 D3 G3 B3 E4) più vicina a freq_hz, con il La4 a 440 Hz.
 pitch_note_t pitch_nearest_string(float freq_hz);
+
+// Come sopra, con il La4 a ref_hz (per esempio 432 o 430 Hz).
+pitch_note_t pitch_nearest_string_ref(float freq_hz, float ref_hz);
+
+// Nota della scala temperata più vicina (string = -1): per la pratica conta essere intonati su qualsiasi nota.
+pitch_note_t pitch_nearest_note(float freq_hz, float ref_hz);
 
 #ifdef __cplusplus
 }

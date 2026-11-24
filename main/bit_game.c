@@ -20,12 +20,18 @@ static uint8_t s_default_eyes, s_default_mouth;
 static uint32_t s_dirty_since;  // tick LVGL della prima modifica non salvata, 0 = nessuna
 static uint32_t s_last_save;
 
+static void defaults(void)
+{
+    bit_core_defaults(&s_state, s_default_eyes, s_default_mouth);
+    s_state.goal_minutes = CONFIG_BIT_GOAL_MINUTES;
+}
+
 static void log_state(const char *why)
 {
     const bit_state_t *s = &s_state;
-    ESP_LOGI(TAG, "%s: giorno %lu, %u giorni senza allenamento (%s), %u min oggi, %lu punti (livello %u)", why,
-             (unsigned long)s->day, s->days_inactive, bit_core_health_name(bit_core_health(s)), s->minutes_today,
-             (unsigned long)s->points, bit_core_level(s->points_total));
+    ESP_LOGI(TAG, "%s: giorno %lu, %u giorni senza obiettivo (%s), serie migliore oggi %u/%u min, %lu punti, "
+             "livello %u", why, (unsigned long)s->day, s->days_inactive, bit_core_health_name(bit_core_health(s)),
+             s->best_today, s->goal_minutes, (unsigned long)s->points, bit_core_level(s->points_total));
 }
 
 static void save(void)
@@ -64,7 +70,7 @@ void bit_game_init(uint8_t default_eyes, uint8_t default_mouth)
 {
     s_default_eyes = default_eyes;
     s_default_mouth = default_mouth;
-    bit_core_defaults(&s_state, default_eyes, default_mouth);
+    defaults();
     if (bit_store_load(&s_state) == ESP_OK) {
         log_state("stato caricato");
     } else {
@@ -72,8 +78,8 @@ void bit_game_init(uint8_t default_eyes, uint8_t default_mouth)
     }
     bit_clock_start(s_state.clock_s);
 #if CONFIG_BIT_DEMO_TIME
-    ESP_LOGI(TAG, "modalità demo: un giorno dura %lu s, doppio clic su BOOT = giorno dopo",
-             (unsigned long)bit_clock_day_s());
+    ESP_LOGI(TAG, "modalità demo: un giorno dura %lu s, un minuto di pratica %d s, doppio clic su BOOT = giorno dopo",
+             (unsigned long)bit_clock_day_s(), CONFIG_BIT_DEMO_MINUTE_S);
 #endif
     s_last_save = lv_tick_get();
     lv_timer_create(tick_cb, TICK_MS, NULL);
@@ -110,9 +116,25 @@ void bit_game_skip_day(void)
 void bit_game_reset(void)
 {
     bit_store_erase();
-    bit_core_defaults(&s_state, s_default_eyes, s_default_mouth);
+    defaults();
     bit_clock_start(0);
     s_dirty_since = 0;
     s_last_save = lv_tick_get();
     ESP_LOGI(TAG, "reset: il Bit riparte da zero");
+}
+
+uint32_t bit_game_minute_ms(void)
+{
+#if CONFIG_BIT_DEMO_TIME
+    return CONFIG_BIT_DEMO_MINUTE_S * 1000;
+#else
+    return 60 * 1000;
+#endif
+}
+
+void bit_game_prepare_shutdown(void)
+{
+    save();
+    bit_clock_prepare_sleep();
+    ESP_LOGI(TAG, "stato salvato prima dello spegnimento");
 }

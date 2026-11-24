@@ -1,6 +1,7 @@
 // BIT-tamagotchi: all'avvio parte l'interfaccia del designer: round_ui.c sul display rotondo,
 // proto_ui.c (il primo prototipo Figma) sulla vecchia scheda LCD.
-// Tenendo premuto BOOT si passa alle pagine dei test hardware della fase F0 (demo_ui.c) e viceversa.
+// Tenendo premuto BOOT si passa alle pagine dei test hardware della fase F0 (demo_ui.c) e viceversa
+// (funzione di sviluppo: per l'utente BOOT non fa niente).
 
 #include "esp_log.h"
 
@@ -27,8 +28,7 @@ static bool s_test_pages;
 
 static void on_button(bsp_button_t button, bsp_button_event_t event, void *ctx)
 {
-    // Lo spegnimento con PWR tenuto premuto vale ovunque
-    if (s_test_pages || (button == BSP_BUTTON_PWR && event == BSP_BUTTON_LONG_PRESS)) {
+    if (s_test_pages) {
         if (!(button == BSP_BUTTON_BOOT && event == BSP_BUTTON_LONG_PRESS)) {
             demo_ui_on_button(button, event, ctx);
             return;
@@ -54,7 +54,6 @@ static void on_button(bsp_button_t button, bsp_button_event_t event, void *ctx)
 void app_main(void)
 {
     ESP_ERROR_CHECK(bsp_init());
-    bit_audio_selftest();
     if (bit_audio_init() != ESP_OK) {
         ESP_LOGE(TAG, "audio non disponibile: l'accordatore non reagirà al suono");
     }

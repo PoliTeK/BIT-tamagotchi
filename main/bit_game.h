@@ -25,6 +25,12 @@ void bit_game_skip_day(void);
 // Reset del Bit: cancella lo stato salvato e riparte da zero (torna il primo avvio).
 void bit_game_reset(void);
 
+// Durata di un minuto di pratica in millisecondi (più breve in modalità demo).
+uint32_t bit_game_minute_ms(void);
+
+// Salva tutto e prepara l'orologio a contare anche da spento (prima di bsp_deep_sleep).
+void bit_game_prepare_shutdown(void);
+
 #ifdef __cplusplus
 }
 #endif

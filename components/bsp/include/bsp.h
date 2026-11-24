@@ -44,6 +44,8 @@ i2c_master_bus_handle_t bsp_i2c_bus(void);
 void bsp_display_set_accent(uint32_t rgb);
 
 void bsp_backlight_set(uint8_t percent);
+// Schermo spento (nero e pannello in standby) o di nuovo acceso con la luminosità di prima.
+void bsp_display_power(bool on);
 uint8_t bsp_backlight_get(void);
 
 // Tensione della batteria in millivolt, -1 se l'ADC non è calibrato.
@@ -53,6 +55,11 @@ esp_err_t bsp_buttons_init(bsp_button_cb_t cb, void *ctx);
 
 // Spegne la scheda quando è alimentata a batteria; via USB resta accesa.
 void bsp_power_off(void);
+
+// Spegnimento "simulato": schermo spento e deep sleep, con l'alimentazione da batteria ancora accesa.
+// Il timer RTC continua a contare; un clic su PWR riaccende la scheda (riparte da capo, come un reset).
+// Va chiamata dal task dei pulsanti o da un altro task (aspetta che PWR sia rilasciato). Non ritorna.
+void bsp_deep_sleep(void);
 
 #ifdef __cplusplus
 }

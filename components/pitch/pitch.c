@@ -73,22 +73,41 @@ float pitch_detect(const int16_t *x, int n, int sample_rate, float *work, int wo
     return sample_rate / best;
 }
 
-static float midi_to_hz(int midi)
+static float midi_to_hz(int midi, float ref_hz)
 {
-    return 440.0f * powf(2.0f, (midi - 69) / 12.0f);
+    return ref_hz * powf(2.0f, (midi - 69) / 12.0f);
 }
 
-pitch_note_t pitch_nearest_string(float freq_hz)
+static tune_t tune_of(float cents)
+{
+    const float c = fabsf(cents);
+    return c <= TUNE_GREEN_CENTS ? TUNE_GREEN : c <= TUNE_YELLOW_CENTS ? TUNE_YELLOW : TUNE_RED;
+}
+
+pitch_note_t pitch_nearest_string_ref(float freq_hz, float ref_hz)
 {
     pitch_note_t best = {.string = -1};
     float best_abs = INFINITY;
     for (int i = 0; i < 6; i++) {
-        const float cents = 1200.0f * log2f(freq_hz / midi_to_hz(STANDARD_TUNING[i]));
+        const float cents = 1200.0f * log2f(freq_hz / midi_to_hz(STANDARD_TUNING[i], ref_hz));
         if (fabsf(cents) < best_abs) {
             best_abs = fabsf(cents);
             best = (pitch_note_t){.string = i, .midi = STANDARD_TUNING[i], .cents = cents};
         }
     }
-    best.tune = best_abs <= TUNE_GREEN_CENTS ? TUNE_GREEN : best_abs <= TUNE_YELLOW_CENTS ? TUNE_YELLOW : TUNE_RED;
+    best.tune = tune_of(best.cents);
     return best;
+}
+
+pitch_note_t pitch_nearest_string(float freq_hz)
+{
+    return pitch_nearest_string_ref(freq_hz, 440.0f);
+}
+
+pitch_note_t pitch_nearest_note(float freq_hz, float ref_hz)
+{
+    const float semis = 12.0f * log2f(freq_hz / ref_hz) + 69.0f;
+    const int midi = (int)lroundf(semis);
+    const float cents = (semis - midi) * 100.0f;
+    return (pitch_note_t){.string = -1, .midi = midi, .cents = cents, .tune = tune_of(cents)};
 }

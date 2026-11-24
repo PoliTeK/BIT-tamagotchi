@@ -7,6 +7,7 @@ set(core "${CMAKE_CURRENT_LIST_DIR}/../../components/bit_core")
 add_executable(test_bit_core test_bit_core.c "${core}/bit_core.c")
 target_include_directories(test_bit_core PRIVATE "${core}/include")
 target_compile_options(test_bit_core PRIVATE -Wall -Wextra -Werror)
+target_link_libraries(test_bit_core PRIVATE m)
 
 enable_testing()
 add_test(NAME bit_core COMMAND test_bit_core)

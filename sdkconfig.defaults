@@ -30,3 +30,6 @@ CONFIG_LV_FONT_MONTSERRAT_28=y
 
 # esp_codec_dev deve usare il nuovo driver I2C, lo stesso del touch
 CONFIG_CODEC_I2C_BACKWARD_COMPATIBLE=n
+
+# LVGL: font TrueType (Pixel Operator) per i testi scritti dal firmware
+CONFIG_LV_USE_TINY_TTF=y
