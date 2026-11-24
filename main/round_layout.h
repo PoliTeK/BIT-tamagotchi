@@ -16,10 +16,11 @@ typedef struct {
 #define POS_ACQUISTO_NO 100, 330
 #define POS_ACQUISTO_SI 234, 330
 #define POS_BIT 146, 138
+#define POS_COLORE 164, 382
 #define POS_CONFERMA 98, 68
 #define POS_CONFERMA_NO 100, 330
 #define POS_CONFERMA_SI 234, 330
-#define POS_COSMETICI 18, 54
+#define POS_COSMETICI 166, 376
 #define POS_COSMETICI_OK 166, 378
 #define POS_HOME 0, 0
 #define POS_ICONA_ACCORDA 142, 80
@@ -98,8 +99,10 @@ typedef struct {
 
 // Frecce della creazione (4 file) e dei Cosmetici (5 file), dall'alto in basso e da sinistra a destra
 #define ARROW_COUNT 8
-#define ARROWS_INIT {{99, 54, 31, 51}, {335, 54, 31, 51}, {49, 131, 31, 50}, {385, 131, 31, 50}, {19, 207, 31, 51}, {415, 207, 31, 51}, {49, 284, 31, 51}, {385, 284, 31, 51}}
+#define ARROWS_INIT {{100, 54, 30, 51}, {336, 54, 30, 51}, {40, 157, 30, 50}, {396, 157, 30, 50}, {40, 259, 30, 50}, {396, 259, 30, 50}, {100, 361, 30, 51}, {336, 361, 30, 51}}
 #define ARROW_COSMETICI_COUNT 10
+// Il pulsante OK della creazione è spostato così rispetto a quello dei Cosmetici
+#define COLORE_OK_SHIFT -2, 5
 #define ARROWS_COSMETICI_INIT {{99, 54, 31, 51}, {335, 54, 31, 51}, {49, 131, 31, 50}, {385, 131, 31, 50}, {19, 207, 31, 51}, {415, 207, 31, 51}, {49, 284, 31, 51}, {385, 284, 31, 51}, {99, 361, 31, 50}, {335, 361, 31, 50}}
 
 // Bit animato: fotogrammi (maschere A8 colorate dal firmware), occhi e bocche, in più dimensioni
@@ -114,30 +117,28 @@ typedef struct {
 #define BIT_COLOR_LIST {0xFF8921, 0x6A00FF, 0xFF00FF, 0xFF0000, 0x0000FF, 0x00FFFF, 0x00FF00}
 #define BIT_BLINK_INIT {0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 0, 0}
 #define BIT_SIZES_INIT { \
-    {{&img_bit_0_a8, &img_bit_1_a8, &img_bit_2_a8, &img_bit_3_a8, &img_bit_0_a8, &img_bit_1_a8, &img_bit_2_a8, &img_bit_1_a8, &img_bit_0_a8, &img_bit_1_a8, &img_bit_4_a8, &img_bit_5_a8}, {&img_occhi_1, &img_occhi_2, &img_occhi_3, &img_occhi_4}, {&img_bocca_2, &img_bocca_4, &img_bocca_5, &img_bocca_7, &img_bocca_9}, {&img_palpebre_1, &img_palpebre_2, &img_palpebre_3}, {{102, 97, 100, 140}, {102, 102, 100, 145}, {102, 107, 100, 150}, {102, 101, 100, 144}, {102, 97, 100, 140}, {102, 102, 100, 145}, {102, 107, 100, 150}, {102, 112, 99, 145}, {102, 110, 99, 140}, {102, 112, 99, 145}, {102, 107, 99, 150}, {101, 102, 99, 145}}, {{102, 30}, {102, 35}, {102, 40}, {102, 34}, {102, 30}, {102, 35}, {102, 40}, {102, 35}, {102, 30}, {102, 35}, {102, 40}, {101, 35}}}, \
-    {{&img_bit_0_s1_a8, &img_bit_1_s1_a8, &img_bit_2_s1_a8, &img_bit_3_s1_a8, &img_bit_0_s1_a8, &img_bit_1_s1_a8, &img_bit_2_s1_a8, &img_bit_1_s1_a8, &img_bit_0_s1_a8, &img_bit_1_s1_a8, &img_bit_4_s1_a8, &img_bit_5_s1_a8}, {&img_occhi_1_s1, &img_occhi_2_s1, &img_occhi_3_s1, &img_occhi_4_s1}, {&img_bocca_2_s1, &img_bocca_4_s1, &img_bocca_5_s1, &img_bocca_7_s1, &img_bocca_9_s1}, {&img_palpebre_1_s1, &img_palpebre_2_s1, &img_palpebre_3_s1}, {{152, 145, 149, 209}, {152, 152, 149, 217}, {152, 160, 149, 224}, {152, 151, 149, 215}, {152, 145, 149, 209}, {152, 152, 149, 217}, {152, 160, 149, 224}, {152, 167, 148, 217}, {152, 164, 148, 209}, {152, 167, 148, 217}, {152, 160, 148, 224}, {151, 152, 148, 217}}, {{152, 45}, {152, 52}, {152, 60}, {152, 51}, {152, 45}, {152, 52}, {152, 60}, {152, 52}, {152, 45}, {152, 52}, {152, 60}, {151, 52}}}, \
+    {{&img_bit_0_a8, &img_bit_1_a8, &img_bit_2_a8, &img_bit_1_a8, &img_bit_0_a8, &img_bit_1_a8, &img_bit_2_a8, &img_bit_1_a8, &img_bit_0_a8, &img_bit_1_a8, &img_bit_3_a8, &img_bit_4_a8}, {&img_occhi_1, &img_occhi_2, &img_occhi_3, &img_occhi_4}, {&img_bocca_2, &img_bocca_4, &img_bocca_5, &img_bocca_7, &img_bocca_9}, {&img_palpebre_1, &img_palpebre_2, &img_palpebre_3}, {{102, 97, 100, 140}, {102, 102, 100, 145}, {102, 107, 100, 150}, {102, 102, 100, 145}, {102, 97, 100, 140}, {102, 102, 100, 145}, {102, 107, 100, 150}, {102, 110, 99, 145}, {102, 110, 99, 140}, {102, 110, 99, 145}, {102, 107, 99, 150}, {101, 102, 99, 145}}, {{102, 30}, {102, 35}, {102, 40}, {102, 35}, {102, 30}, {102, 35}, {102, 40}, {102, 35}, {102, 30}, {102, 35}, {102, 40}, {101, 35}}}, \
+    {{&img_bit_0_s1_a8, &img_bit_1_s1_a8, &img_bit_2_s1_a8, &img_bit_1_s1_a8, &img_bit_0_s1_a8, &img_bit_1_s1_a8, &img_bit_2_s1_a8, &img_bit_1_s1_a8, &img_bit_0_s1_a8, &img_bit_1_s1_a8, &img_bit_3_s1_a8, &img_bit_4_s1_a8}, {&img_occhi_1_s1, &img_occhi_2_s1, &img_occhi_3_s1, &img_occhi_4_s1}, {&img_bocca_2_s1, &img_bocca_4_s1, &img_bocca_5_s1, &img_bocca_7_s1, &img_bocca_9_s1}, {&img_palpebre_1_s1, &img_palpebre_2_s1, &img_palpebre_3_s1}, {{152, 145, 149, 209}, {152, 152, 149, 217}, {152, 160, 149, 224}, {152, 152, 149, 217}, {152, 145, 149, 209}, {152, 152, 149, 217}, {152, 160, 149, 224}, {152, 164, 148, 217}, {152, 164, 148, 209}, {152, 164, 148, 217}, {152, 160, 148, 224}, {151, 152, 148, 217}}, {{152, 45}, {152, 52}, {152, 60}, {152, 52}, {152, 45}, {152, 52}, {152, 60}, {152, 52}, {152, 45}, {152, 52}, {152, 60}, {151, 52}}}, \
 }
 
 // Visi speciali per dimensione: espressioni delle tavole dell'accordatore (con la posizione rispetto
-// al Bit nel primo fotogramma) e occhi/bocca del Bit morto
+// al Bit nel primo fotogramma), solo per l'accordatore
 #define FACE_FELICE_IMGS {&img_faccia_felice, &img_faccia_felice_s1}
 #define FACE_FELICE_POS {{70, 90}, {105, 135}}
 #define FACE_ARRABBIATO_IMGS {&img_faccia_arrabbiato, &img_faccia_arrabbiato_s1}
 #define FACE_ARRABBIATO_POS {{40, 75}, {60, 112}}
 #define FACE_TRISTE_IMGS {&img_faccia_triste, &img_faccia_triste_s1}
 #define FACE_TRISTE_POS {{35, 80}, {52, 120}}
-#define DEAD_EYES_IMGS {&img_morto_occhi, &img_morto_occhi_s1}
-#define DEAD_MOUTH_IMGS {&img_morto_bocca, &img_morto_bocca_s1}
 
 // Dove mettere il Bit personalizzato: x, y e dimensione (indice in BIT_SIZES_INIT)
-#define BIT_SPOT_COLORE {146, 138, 0}
+#define BIT_SPOT_COLORE {148, 138, 0}
 #define BIT_SPOT_COSMETICI {146, 138, 0}
 #define BIT_SPOT_HOME {104, 90, 1}
 #define BIT_SPOT_ACCORDA {68, 138, 0}
 #define BIT_SPOT_SESSIONE_LIBERO {148, 42, 0}
 #define BIT_SPOT_SESSIONE_TEMPO {228, 42, 0}
 #define DEFAULT_EYES 0   // il viso disegnato sul Bit nella tavola
-#define MENU_ICON_BOB 10   // saltello delle icone del menu: un pixel del loro disegno
+#define MENU_ICON_BOB 10   // salto delle icone del menu: un pixel del loro disegno
 #define DEFAULT_MOUTH 0
 
 // Accessori del negozio (tools/estrai_interfacce.py, ACCESSORI): immagine nel negozio, immagini sul Bit

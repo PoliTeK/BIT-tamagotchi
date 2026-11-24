@@ -1,8 +1,8 @@
 # Interfaccia del designer: una per scheda
 if(CONFIG_BIT_BOARD_AMOLED_132)
     set(ui_src "round_ui.c" "bit_view.c" "ui_font.c")
-    # Font Pixel Operator (CC0, assets/fonts) per i testi scritti dal firmware
-    set(ui_embed "../assets/fonts/PixelOperator.ttf")
+    # Font del designer (assets/fonts) per i testi scritti dal firmware
+    set(ui_embed "../assets/fonts/PixelOperator.ttf" "../assets/fonts/8-bit Arcade In.ttf")
 else()
     set(ui_src "proto_ui.c")
     set(ui_embed "")

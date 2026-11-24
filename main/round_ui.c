@@ -37,8 +37,6 @@
 #define HUD_MAX_DIGITS   6
 #define SCREEN_OFF_MS    (3 * 60 * 1000)  // schermo spento dopo 3 minuti senza tocchi
 #define TOP_EDGE_PX      110     // lo swipe verso il basso che parte da qui apre le impostazioni
-#define SILENCE_SAD_MS   3000    // in sessione: dopo tanto silenzio il Bit si rattrista
-#define EXPR_HOLD_MS     700     // un'espressione resta almeno così
 #define BPM_MIN          40
 #define BPM_MAX          208
 #define BPM_STEP         5
@@ -134,8 +132,10 @@ static const button_t INFO_BTN[3] = {
     {RECT_INFO_3_PREMUTO, {IMG(info_3_premuto, INFO_3_PREMUTO)}},
 };
 
-// Stesso pulsante OK, nello stesso punto, nella creazione e nei Cosmetici
-static const button_t COLOR_OK = {RECT_COSMETICI_OK, {IMG(cosmetici_ok, COSMETICI_OK)}};
+// Pulsante OK dei Cosmetici; nella creazione (prima costruzione.svg) è un po' spostato
+static const button_t COSM_OK = {RECT_COSMETICI_OK, {IMG(cosmetici_ok, COSMETICI_OK)}};
+static const round_point_t OK_SHIFT = {COLORE_OK_SHIFT};
+static button_t COLOR_OK;  // = COSM_OK spostato di OK_SHIFT (preparato in round_ui_create)
 static const button_t CONFIRM_NO = {RECT_CONFERMA_NO, {IMG(conferma_no, CONFERMA_NO)}};
 static const button_t CONFIRM_SI = {RECT_CONFERMA_SI, {IMG(conferma_si, CONFERMA_SI)}};
 static const button_t DLG_NO = {RECT_ACQUISTO_NO, {IMG(acquisto_no, ACQUISTO_NO)}};
@@ -216,7 +216,8 @@ static lv_obj_t *s_slider_empty;
 static lv_obj_t *s_slider_clip;  // mostra solo la parte piena a sinistra del cursore
 static lv_obj_t *s_slider_full;
 static lv_obj_t *s_slider_knob;
-static lv_obj_t *s_button;       // riquadro del pulsante "VIA" del metronomo
+static lv_obj_t *s_arrows[ARROW_COSMETICI_COUNT];  // frecce della creazione, dei Cosmetici, del metronomo
+static lv_obj_t *s_button;       // pulsante con il testo scritto dal firmware (grafica del pulsante OK)
 static lv_obj_t *s_labels[LABEL_COUNT];
 static lv_obj_t *s_blink;        // copre per un attimo la freccia toccata
 static lv_obj_t *s_cover[2];     // rettangoli neri che nascondono parti di una tavola
@@ -288,6 +289,7 @@ static void text_at(int i, ui_font_t font, int cx, int cy, int w, const char *fm
     va_end(ap);
     lv_obj_t *l = s_labels[i];
     lv_obj_set_style_text_font(l, ui_font(font), 0);
+    lv_obj_set_style_text_color(l, lv_color_hex(ORANGE), 0);
     lv_obj_set_width(l, w);
     lv_label_set_text(l, buf);
     lv_obj_update_layout(l);
@@ -307,6 +309,48 @@ static void apply_settings(void)
     bit_audio_set_volume(s->volume);
     bit_audio_set_reference(s->ref_hz);
     lv_obj_invalidate(s_scr);
+}
+
+/* ---------- Frecce e pulsante con testo ---------- */
+
+// Frecce dove le ha disegnate il designer: a sinistra quelle pari, a destra quelle dispari
+static void show_arrows(const round_rect_t *arrows, int count)
+{
+    for (int i = 0; i < count; i++) {
+        set_img(s_arrows[i], &(placed_t){i % 2 ? &img_freccia_dx : &img_freccia_sx, arrows[i].x, arrows[i].y});
+    }
+}
+
+static void arrow_at(int i, bool right, int cx, int cy)
+{
+    const lv_image_dsc_t *img = right ? &img_freccia_dx : &img_freccia_sx;
+    set_img(s_arrows[i], &(placed_t){img, cx - img->header.w / 2, cy - img->header.h / 2});
+}
+
+// Un pulsante per schermata, con la grafica del pulsante OK e il testo in 8-bit Arcade (15 pt)
+static struct {
+    bool on;
+    bool pressed;
+    int label;
+    round_rect_t rect;
+} s_tbtn;
+
+static void text_at(int i, ui_font_t font, int cx, int cy, int w, const char *fmt, ...);
+
+static void text_button(int label, int cx, int cy, const char *text)
+{
+    const int w = img_pulsante.header.w, h = img_pulsante.header.h;
+    s_tbtn = (typeof(s_tbtn)){.on = true, .label = label, .rect = {(cx - w / 2) & ~1, (cy - h / 2) & ~1, w, h}};
+    set_img(s_button, &(placed_t){&img_pulsante, s_tbtn.rect.x, s_tbtn.rect.y});
+    text_at(label, UI_FONT_TITLE, s_tbtn.rect.x + w / 2, s_tbtn.rect.y + h / 2, w, "%s", text);
+}
+
+// Premuto: pieno arancione con il testo nero, come il pulsante OK delle tavole
+static void text_button_press(bool pressed)
+{
+    s_tbtn.pressed = pressed;
+    lv_image_set_src(s_button, pressed ? &img_pulsante_premuto : &img_pulsante);
+    lv_obj_set_style_text_color(s_labels[s_tbtn.label], lv_color_hex(pressed ? 0x000000 : ORANGE), 0);
 }
 
 /* ---------- Contatore dei punti ---------- */
@@ -484,9 +528,6 @@ static struct {
     bit_listen_t total;
     bool goal;               // obiettivo raggiunto in questa sessione
     uint8_t level_start;
-    uint32_t last_sound;     // ultimo blocco con suono (lv_tick)
-    uint32_t expr_since;     // da quando c'è l'espressione attuale
-    bit_expr_t expr;
     int beat;
 } s_sess;
 
@@ -495,7 +536,7 @@ static void session_start(bool tempo)
     bit_listen_t discard;
     memset(&s_sess, 0, sizeof(s_sess));
     s_sess.tempo = tempo;
-    s_sess.start = s_sess.last_sound = s_sess.expr_since = lv_tick_get();
+    s_sess.start = lv_tick_get();
     s_sess.level_start = bit_core_level(st()->points_total);
     s_sess.beat = -1;
     bit_audio_take_stats(&discard);
@@ -560,26 +601,6 @@ static void metro_cb(lv_timer_t *t)
     set_img(s_patch, (s_sess.beat % 2) ? &METRONOME_SWING : NULL);
 }
 
-// Espressione del Bit mentre si suona: felice se intonato, arrabbiato se stonato, triste nel silenzio
-static void session_expression(const bit_audio_state_t *a)
-{
-    const uint32_t now = lv_tick_get();
-    bit_expr_t want = BIT_EXPR_NONE;
-    if (a->sounding) {
-        s_sess.last_sound = now;
-    }
-    if (a->freq_hz > 0) {
-        want = a->chroma.tune == TUNE_RED ? BIT_EXPR_ANGRY : BIT_EXPR_HAPPY;
-    } else if ((now - s_sess.last_sound) > SILENCE_SAD_MS) {
-        want = BIT_EXPR_SAD;
-    }
-    if (want != s_sess.expr && (now - s_sess.expr_since) >= EXPR_HOLD_MS) {
-        s_sess.expr = want;
-        s_sess.expr_since = now;
-        bit_view_set_expression(want);
-    }
-}
-
 // Accordatore e sessione leggono l'ultima analisi del suono
 static void audio_timer_cb(lv_timer_t *t)
 {
@@ -602,7 +623,6 @@ static void audio_timer_cb(lv_timer_t *t)
         if (s_state == S_LIBERO) {
             set_img(s_patch, a.sounding ? NULL : &SILENCE);
         }
-        session_expression(&a);
     }
 }
 
@@ -623,31 +643,30 @@ static void show_summary(void)
     const bit_state_t *s = st();
     const unsigned tune = s_sess.total.pitched ? s_sess.total.in_tune * 100 / s_sess.total.pitched : 0;
     const int cx = LV_HOR_RES / 2;
-    text_at(0, UI_FONT_TEXT, cx, 92, 300, "FINE SESSIONE");
-    text_at(1, UI_FONT_SMALL, cx, 150, 340, "Durata  %lu:%02lu", (unsigned long)(secs / 60),
-            (unsigned long)(secs % 60));
-    text_at(2, UI_FONT_SMALL, cx, 184, 340, "Minuti validi  %u su %u", s_sess.valid, s_sess.minutes);
-    text_at(3, UI_FONT_SMALL, cx, 218, 340, "Note intonate  %u%%", tune);
-    text_at(4, UI_FONT_SMALL, cx, 252, 340, "Punti  +%lu", (unsigned long)s_sess.points);
+    text_at(0, UI_FONT_TITLE, cx, 86, 320, "RIEPILOGO");
+    text_at(1, UI_FONT_TEXT, cx, 140, 380, "Durata %lu:%02lu", (unsigned long)(secs / 60), (unsigned long)(secs % 60));
+    text_at(2, UI_FONT_TEXT, cx, 176, 380, "Minuti validi %u su %u", s_sess.valid, s_sess.minutes);
+    text_at(3, UI_FONT_TEXT, cx, 212, 380, "Note intonate %u%%", tune);
+    text_at(4, UI_FONT_TEXT, cx, 248, 380, "Punti +%lu", (unsigned long)s_sess.points);
     if (s->best_today >= s->goal_minutes) {
-        text_at(5, UI_FONT_SMALL, cx, 286, 340, "Obiettivo di oggi raggiunto!");
+        text_at(5, UI_FONT_TEXT, cx, 284, 380, "Obiettivo raggiunto!");
     } else {
-        text_at(5, UI_FONT_SMALL, cx, 286, 340, "Obiettivo  %u/%u min di fila", s->best_today, s->goal_minutes);
+        text_at(5, UI_FONT_TEXT, cx, 284, 380, "Obiettivo %u/%u min", s->best_today, s->goal_minutes);
     }
     const uint8_t level = bit_core_level(s->points_total);
     if (level > s_sess.level_start) {
-        text_at(6, UI_FONT_SMALL, cx, 320, 340, "Livello %u (+%u)", level, level - s_sess.level_start);
+        text_at(6, UI_FONT_TEXT, cx, 320, 380, "Livello %u (+%u)", level, level - s_sess.level_start);
     } else {
-        text_at(6, UI_FONT_SMALL, cx, 320, 340, "Livello %u", level);
+        text_at(6, UI_FONT_TEXT, cx, 320, 380, "Livello %u", level);
     }
-    text_at(7, UI_FONT_SMALL, cx, 392, 300, "tocca per continuare");
+    text_button(7, cx, 388, "OK");
 }
 
 /* ---------- Metronomo (impostazioni prima della sessione a tempo) ---------- */
 
 #define METRO_BPM_Y   180
 #define METRO_METER_Y 280
-static const round_rect_t METRO_GO = {153, 338, 160, 64};
+#define METRO_GO_Y    384
 
 static int meter_index(void)
 {
@@ -663,18 +682,15 @@ static void show_metronome_page(void)
 {
     const bit_state_t *s = st();
     const int cx = LV_HOR_RES / 2;
-    text_at(0, UI_FONT_TEXT, cx, 88, 300, "METRONOMO");
-    text_at(1, UI_FONT_BIG, 110, METRO_BPM_Y, 60, "<");
-    text_at(2, UI_FONT_BIG, cx, METRO_BPM_Y, 140, "%u", s->bpm);
-    text_at(3, UI_FONT_BIG, LV_HOR_RES - 110, METRO_BPM_Y, 60, ">");
-    text_at(4, UI_FONT_SMALL, cx, METRO_BPM_Y + 40, 140, "BPM");
-    text_at(5, UI_FONT_BIG, 110, METRO_METER_Y, 60, "<");
-    text_at(6, UI_FONT_BIG, cx, METRO_METER_Y, 140, "%u/%u", s->beats, s->beats == 6 ? 8 : 4);
-    text_at(7, UI_FONT_BIG, LV_HOR_RES - 110, METRO_METER_Y, 60, ">");
-    lv_obj_set_pos(s_button, METRO_GO.x, METRO_GO.y);
-    lv_obj_set_size(s_button, METRO_GO.w, METRO_GO.h);
-    lv_obj_remove_flag(s_button, LV_OBJ_FLAG_HIDDEN);
-    text_at(8, UI_FONT_TEXT, METRO_GO.x + METRO_GO.w / 2, METRO_GO.y + METRO_GO.h / 2, METRO_GO.w, "VIA");
+    text_at(0, UI_FONT_TITLE, cx, 92, 320, "METRONOMO");
+    arrow_at(0, false, 100, METRO_BPM_Y);
+    text_at(1, UI_FONT_TITLE, cx, METRO_BPM_Y, 180, "%u", s->bpm);
+    arrow_at(1, true, LV_HOR_RES - 100, METRO_BPM_Y);
+    text_at(2, UI_FONT_TEXT, cx, METRO_BPM_Y + 36, 180, "BPM");
+    arrow_at(2, false, 100, METRO_METER_Y);
+    text_at(3, UI_FONT_TITLE, cx, METRO_METER_Y, 180, "%u/%u", s->beats, s->beats == 6 ? 8 : 4);
+    arrow_at(3, true, LV_HOR_RES - 100, METRO_METER_Y);
+    text_button(4, cx, METRO_GO_Y, "VIA");
 }
 
 static void metronome_tap(lv_point_t p)
@@ -686,10 +702,6 @@ static void metronome_tap(lv_point_t p)
         s->bpm = bpm < BPM_MIN ? BPM_MIN : bpm > BPM_MAX ? BPM_MAX : bpm;
     } else if (p.y > METRO_METER_Y - 40 && p.y < METRO_METER_Y + 40) {
         s->beats = METERS[cycle(meter_index(), step, COUNT(METERS))];
-    } else if (inside(&METRO_GO, p)) {
-        bit_audio_play(BIT_SOUND_CLICK);
-        show(S_TEMPO);
-        return;
     } else {
         return;
     }
@@ -736,10 +748,10 @@ static void show_levels(void)
     }
     const round_point_t *t = &LEVEL_TEXT[layout];
     if (level < BIT_LEVEL_MAX) {
-        text_at(0, UI_FONT_SMALL, t->x, t->y, 150, "LIVELLO %u\nmancano\n%lu punti", level,
+        text_at(0, UI_FONT_TEXT, t->x, t->y, 190, "Livello %u\nmancano\n%lu punti", level,
                 (unsigned long)(bit_core_level_points(level + 1) - s->points_total));
     } else {
-        text_at(0, UI_FONT_SMALL, t->x, t->y, 150, "LIVELLO %u\nmassimo!", level);
+        text_at(0, UI_FONT_TEXT, t->x, t->y, 190, "Livello %u\nmassimo!", level);
     }
 }
 
@@ -797,7 +809,7 @@ static void show_shop(void)
     if (!s_shop_count) {
         text_at(0, UI_FONT_TEXT, LV_HOR_RES / 2, 410, 260, "Hai già tutto!");
     } else if (shop_pages() > 1) {
-        text_at(0, UI_FONT_SMALL, LV_HOR_RES / 2, 428, 120, "%d/%d", s_shop_page + 1, shop_pages());
+        text_at(0, UI_FONT_TEXT, LV_HOR_RES / 2, 428, 120, "%d/%d", s_shop_page + 1, shop_pages());
     }
 }
 
@@ -924,6 +936,10 @@ static void show(state_t state)
     lv_obj_add_flag(s_cover[0], LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(s_cover[1], LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(s_button, LV_OBJ_FLAG_HIDDEN);
+    s_tbtn.on = false;
+    for (int i = 0; i < ARROW_COSMETICI_COUNT; i++) {
+        lv_obj_add_flag(s_arrows[i], LV_OBJ_FLAG_HIDDEN);
+    }
     lv_obj_add_flag(s_slider_empty, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(s_slider_clip, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(s_slider_knob, LV_OBJ_FLAG_HIDDEN);
@@ -959,12 +975,8 @@ static void show(state_t state)
             set_img(s_base, &INFO_BASE[state - S_INFO_1]);
             break;
         case S_COLOR:
-            // Tavola dei Cosmetici senza l'ultima fila di frecce (quella degli accessori)
-            set_img(s_base, &(placed_t){IMG(cosmetici, COSMETICI)});
-            for (int i = 0; i < 2; i++) {
-                const round_rect_t *a = &ARROWS_COSM[ARROW_COUNT + i];
-                cover(i, &(round_rect_t){a->x - 4, a->y - 4, a->w + 8, a->h + 8});
-            }
+            set_img(s_base, &(placed_t){IMG(colore, COLORE)});
+            show_arrows(ARROWS, ARROW_COUNT);
             bit_place(&SPOT_COLORE);
             break;
         case S_CONFIRM:
@@ -1004,7 +1016,7 @@ static void show(state_t state)
             set_img(s_patch, &TUNER_YELLOW);
             bit_place(&SPOT_ACCORDA);
             bit_view_set_expression(BIT_EXPR_SAD);
-            text_at(0, UI_FONT_SMALL, SPOT_ACCORDA.x + 85, 104, 200, "LA %u Hz", st()->ref_hz);
+            text_at(0, UI_FONT_TEXT, SPOT_ACCORDA.x + 85, 104, 200, "LA %u Hz", st()->ref_hz);
             lv_timer_resume(s_audio_timer);
             break;
         case S_LIVELLI:
@@ -1015,6 +1027,7 @@ static void show(state_t state)
             break;
         case S_COSMETICI:
             set_img(s_base, &(placed_t){IMG(cosmetici, COSMETICI)});
+            show_arrows(ARROWS_COSM, ARROW_COSMETICI_COUNT);
             bit_place(&SPOT_COSMETICI);
             break;
         case S_OPZIONI: {
@@ -1229,8 +1242,10 @@ static const button_t *button_at(lv_point_t p)
             list[n++] = &INFO_BTN[s_state - S_INFO_1];
             break;
         case S_COLOR:
-        case S_COSMETICI:
             list[n++] = &COLOR_OK;
+            break;
+        case S_COSMETICI:
+            list[n++] = &COSM_OK;
             break;
         case S_CONFIRM:
             list[n++] = &CONFIRM_NO;
@@ -1321,12 +1336,10 @@ static void button_activated(const button_t *b)
     if (b >= INFO_BTN && b < INFO_BTN + 3) {
         show(s_state == S_INFO_3 ? S_COLOR : s_state + 1);
     } else if (b == &COLOR_OK) {
-        if (s_state == S_COSMETICI) {
-            bit_game_save_now();
-            show(S_MENU);
-        } else {
-            show(S_CONFIRM);
-        }
+        show(S_CONFIRM);
+    } else if (b == &COSM_OK) {
+        bit_game_save_now();
+        show(S_MENU);
     } else if (b == &CONFIRM_NO) {
         show(S_COLOR);
     } else if (b == &CONFIRM_SI) {
@@ -1403,11 +1416,8 @@ static void tap(lv_point_t p)
                 bit_audio_set_reference(st()->ref_hz);
                 bit_game_changed();
                 bit_audio_play(BIT_SOUND_CLICK);
-                text_at(0, UI_FONT_SMALL, SPOT_ACCORDA.x + 85, 104, 200, "LA %u Hz", st()->ref_hz);
+                text_at(0, UI_FONT_TEXT, SPOT_ACCORDA.x + 85, 104, 200, "LA %u Hz", st()->ref_hz);
             }
-            break;
-        case S_SUMMARY:
-            show(S_PRATICA);
             break;
         case S_DIALOG:
             if (!s_dlg.question) {
@@ -1436,6 +1446,10 @@ static void screen_cb(lv_event_t *e)
                 slider_drag(p);
                 break;
             }
+            if (s_tbtn.on && inside(&s_tbtn.rect, p)) {
+                text_button_press(true);
+                break;
+            }
             s_pressed = button_at(p);
             if (s_pressed) {
                 set_img(s_patch, &s_pressed->pressed);
@@ -1453,6 +1467,9 @@ static void screen_cb(lv_event_t *e)
                 break;
             }
             s_gesture = true;
+            if (s_tbtn.pressed) {
+                text_button_press(false);
+            }
             if (s_pressed) {
                 lv_obj_add_flag(s_patch, LV_OBJ_FLAG_HIDDEN);
                 s_pressed = NULL;
@@ -1489,6 +1506,14 @@ static void screen_cb(lv_event_t *e)
                 break;
             }
             lv_indev_get_point(indev, &p);
+            if (s_tbtn.pressed) {
+                text_button_press(false);
+                if (inside(&s_tbtn.rect, p)) {
+                    bit_audio_play(BIT_SOUND_CLICK);
+                    show(s_state == S_METRONOME ? S_TEMPO : S_PRATICA);  // VIA, oppure OK del riepilogo
+                }
+                break;
+            }
             const button_t *b = s_pressed;
             s_pressed = NULL;
             if (b) {
@@ -1577,6 +1602,11 @@ static void sanitize(bit_state_t *s)
 
 void round_ui_create(void)
 {
+    COLOR_OK = COSM_OK;
+    COLOR_OK.rect.x += OK_SHIFT.x;
+    COLOR_OK.rect.y += OK_SHIFT.y;
+    COLOR_OK.pressed.x += OK_SHIFT.x;
+    COLOR_OK.pressed.y += OK_SHIFT.y;
     bit_game_init(DEFAULT_EYES, DEFAULT_MOUTH);
     sanitize(st());
 
@@ -1619,13 +1649,10 @@ void round_ui_create(void)
     lv_image_set_src(s_slider_full, &img_slider_pieno);
     lv_obj_remove_flag(s_slider_full, LV_OBJ_FLAG_CLICKABLE);
     s_slider_knob = new_image();
-    s_button = lv_obj_create(s_scr);
-    lv_obj_remove_style_all(s_button);
-    lv_obj_set_style_border_color(s_button, lv_color_hex(ORANGE), 0);
-    lv_obj_set_style_border_width(s_button, 5, 0);
-    lv_obj_set_style_border_opa(s_button, LV_OPA_COVER, 0);
-    lv_obj_remove_flag(s_button, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_flag(s_button, LV_OBJ_FLAG_HIDDEN);
+    s_button = new_image();
+    for (int i = 0; i < ARROW_COSMETICI_COUNT; i++) {
+        s_arrows[i] = new_image();
+    }
     bit_view_create(s_scr);
     for (int i = 0; i < LABEL_COUNT; i++) {
         s_labels[i] = ui_label(s_scr, UI_FONT_TEXT);

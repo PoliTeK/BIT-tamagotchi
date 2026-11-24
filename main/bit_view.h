@@ -1,5 +1,6 @@
-// Il Bit sullo schermo: corpo animato del colore scelto, occhi e bocca scelti (o un'espressione),
-// accessorio indossato e aspetto secondo la salute. Si usa con il lock di LVGL preso.
+// Il Bit sullo schermo: corpo animato del colore scelto, occhi e bocca scelti nel guardaroba,
+// accessorio indossato. Le espressioni le usa solo l'accordatore. La salute cambia solo il ritmo
+// (stanco o malato più lento, morto grigio e fermo). Si usa con il lock di LVGL preso.
 #pragma once
 
 #include <stdbool.h>
@@ -8,7 +9,7 @@
 #include "lvgl.h"
 
 typedef enum {
-    BIT_EXPR_NONE,   // viso scelto dall'utente (o quello della salute: stanco, malato, morto)
+    BIT_EXPR_NONE,   // viso scelto dall'utente
     BIT_EXPR_HAPPY,  // tavola 26
     BIT_EXPR_ANGRY,  // tavola 25
     BIT_EXPR_SAD,    // tavola 36
@@ -21,7 +22,7 @@ void bit_view_create(lv_obj_t *parent);
 void bit_view_show(int x, int y, int size);
 void bit_view_hide(void);
 
-// Espressione della schermata (accordatore, pratica). Con BIT_EXPR_NONE decide la salute.
+// Espressione (solo nell'accordatore). Con BIT_EXPR_NONE il viso scelto.
 void bit_view_set_expression(bit_expr_t expr);
 
 // L'aspetto salvato è cambiato (colore, occhi, bocca, accessorio): si ridisegna subito.

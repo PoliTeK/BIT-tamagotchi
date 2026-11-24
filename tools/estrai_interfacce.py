@@ -5,6 +5,7 @@ Sorgenti (in assets/):
 - interfacce.svg: tutte le schermate (versione di novembre 2026: niente Crea, nuove sezioni Cosmetici,
   Luce e Suono, livelli a percorso, contatore dei punti nelle sessioni e nel negozio);
 - "tavola disegno 11 corretta.svg": la tavola 11 (INFO 2) corretta;
+- "prima costruzione.svg": la creazione del Bit al primo avvio (quattro file di frecce e OK);
 - "animazione bit.svg": i dodici fotogrammi del Bit (dondola e sbatte le palpebre);
 - personalize/: occhi (file che iniziano per "o") e bocche (file che iniziano per "b") del Bit.
 
@@ -27,9 +28,9 @@ I dettagli neri piccoli (occhi, testo dentro i pulsanti pieni) diventano un nero
 quasi neri dei bordi sfumati diventano nero: così il nero di sfondo è sempre esattamente 0x000000.
 
 Richiede Pillow e Microsoft Edge. Uso:
-    python tools/estrai_interfacce.py --fonts CARTELLA_FONT
+    python tools/estrai_interfacce.py [--fonts CARTELLA_FONT]
 
-CARTELLA_FONT deve contenere "8-bit Arcade In.ttf", "8-bit Arcade Out.ttf" e "PixelOperator.ttf".
+I font del designer ("8-bit Arcade In.ttf", "8-bit Arcade Out.ttf", "PixelOperator.ttf") sono in assets/fonts.
 """
 
 import argparse
@@ -91,7 +92,7 @@ NAMES = {
 CLEAN = {38: "accessori", 39: "testo", 50: "testo", 51: "testo", **{301 + i: "testo" for i in range(8)}}
 
 # File con poche schermate senza nome: nomi nell'ordine di lettura (dall'alto in basso, da sinistra a destra).
-ORDERED = {"tavola disegno 11 corretta.svg": ["info_2"]}
+ORDERED = {"tavola disegno 11 corretta.svg": ["info_2"], "prima costruzione.svg": ["colore"]}
 
 ANIM_SVG = ASSETS / "animazione bit.svg"
 BIT_CANVAS = (170, 190)  # ogni fotogramma del Bit, appoggiato in basso e centrato
@@ -142,10 +143,7 @@ ACCESSORI_EXTRA = {
 PALETTE = {"k": (24, 20, 22), "w": (240, 240, 236), "r": (220, 40, 30), "o": (255, 150, 0), "s": (150, 150, 150),
            "y": (250, 200, 30), "b": (60, 120, 230), "p": (240, 60, 170)}
 SHOP_EXTRA_CELL = 8  # nel negozio gli accessori disegnati qui hanno pixel da 8, come quelli della tavola 38
-# Viso del Bit morto: occhi a X e bocca piatta, sulla griglia del Bit
-MORTO_OCCHI = ["k.k.....k.k", ".k.......k.", "k.k.....k.k"]
-MORTO_BOCCA = ["kkkk"]
-# Espressioni: viso del Bit nelle tavole dell'accordatore
+# Espressioni: viso del Bit nelle tavole dell'accordatore (le usa solo l'accordatore)
 ESPRESSIONI = {"felice": "accorda_verde", "arrabbiato": "accorda_rosso", "triste": "accorda_giallo"}
 
 # Variante -> immagine di base su cui si appoggia la toppa
@@ -187,7 +185,10 @@ BIT_SPOTS = {
 }
 
 # Zona in cui cercare il pulsante premuto, quando la variante cambia anche altrove
-PATCH_AREA = {"cosmetici_ok": (0, 330, D, D)}
+PATCH_AREA = {"cosmetici_ok": (0, 330, D, D),
+              # le icone del menu sono immagini a parte (saltellano): conta solo il pulsante
+              **{f"menu_{n}_premuto": (0, 300, D, D) for n in ("pratica", "accorda", "livelli", "negozio", "cosmetici")}}
+MENU_ICONS = ["pratica", "accorda", "livelli", "negozio", "cosmetici"]
 
 FONT_FACES = [("8-bit Arcade In", "8-bit Arcade In.ttf"), ("8-bit-Arcade-In-Medium", "8-bit Arcade In.ttf"),
               ("8-bit Arcade Out", "8-bit Arcade Out.ttf"), ("8-bit-Arcade-Out-Medium", "8-bit Arcade Out.ttf"),
@@ -620,7 +621,7 @@ def slider_parts(img: Image.Image):
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--fonts", type=Path, required=True, help="cartella con i font del designer")
+    ap.add_argument("--fonts", type=Path, default=ASSETS / "fonts", help="cartella con i font del designer")
     args = ap.parse_args()
 
     tmp = Path(tempfile.mkdtemp(prefix="bit_svg_"))
@@ -700,21 +701,50 @@ def main() -> None:
         img.crop(box).save(OUT / f"{name}.png")
         layout[name] = box[:2]
 
-    # Cosmetici: si toglie il Bit disegnato nella tavola (il firmware mette quello animato).
-    # Frecce: gruppi piccoli; il pulsante OK è più grande e resta fuori.
-    drawn = max(components(screens["cosmetici"], lambda p: max(p) > 40), key=area)
-    ImageDraw.Draw(screens["cosmetici"]).rectangle((drawn[0], drawn[1], drawn[2] - 1, drawn[3] - 1), fill=0)
-    arrows_cosmetici = sorted((b for b in components(screens["cosmetici"], lambda p: max(p) > 40, join=8)
-                               if b[2] - b[0] <= 40 and b[3] - b[1] <= 60), key=lambda b: (b[1], b[0]))
-    if len(arrows_cosmetici) != 10:
-        raise SystemExit(f"cosmetici: {len(arrows_cosmetici)} frecce invece di 10")
-    # Creazione del Bit: la stessa tavola senza l'ultima fila di frecce (il firmware la copre di nero)
-    arrows = arrows_cosmetici[:8]
+    # Creazione (prima costruzione.svg) e Cosmetici: si toglie il Bit disegnato (il firmware mette quello
+    # animato). Restano frecce e pulsante OK: le frecce sono tutte uguali, quindi si salvano una freccia
+    # a sinistra e una a destra e la loro posizione; la tavola diventa solo il pulsante OK.
+    def bit_and_arrows(name, count):
+        drawn = max(components(screens[name], lambda p: max(p) > 40), key=area)
+        ImageDraw.Draw(screens[name]).rectangle((drawn[0], drawn[1], drawn[2] - 1, drawn[3] - 1), fill=0)
+        found = sorted((b for b in components(screens[name], lambda p: max(p) > 40, join=8)
+                        if b[2] - b[0] <= 40 and b[3] - b[1] <= 60), key=lambda b: (b[1], b[0]))
+        if len(found) != count:
+            raise SystemExit(f"{name}: {len(found)} frecce invece di {count}")
+        return drawn, found
+
+    drawn_colore, arrows = bit_and_arrows("colore", 8)
+    drawn, arrows_cosmetici = bit_and_arrows("cosmetici", 10)
+    save_extra("freccia_sx", screens["cosmetici"].crop(arrows_cosmetici[0]))
+    save_extra("freccia_dx", screens["cosmetici"].crop(arrows_cosmetici[1]))
+    for name, found in (("colore", arrows), ("cosmetici", arrows_cosmetici)):
+        for b in found:
+            ImageDraw.Draw(screens[name]).rectangle((b[0] - 2, b[1] - 2, b[2] + 1, b[3] + 1), fill=0)
+    ok_boxes = {n: screens[n].getbbox() for n in ("colore", "cosmetici")}
+    ok_shift = (ok_boxes["colore"][0] - ok_boxes["cosmetici"][0], ok_boxes["colore"][1] - ok_boxes["cosmetici"][1])
+
+    # Pulsante vuoto (normale e premuto) per i pulsanti con il testo scritto dal firmware: l'OK senza "OK"
+    ok = even_box(ok_boxes["cosmetici"])
+    button = screens["cosmetici"].crop(ok)
+    frame = max(components(button, lambda p: max(p) > 40), key=area)
+    for b in components(button, lambda p: max(p) > 40):
+        if b != frame:
+            ImageDraw.Draw(button).rectangle((b[0], b[1], b[2] - 1, b[3] - 1), fill=0)
+    pressed = screens["cosmetici_ok"].crop(ok)
+    bw, bh = pressed.size
+    letters = [bbox(pts) for pts in regions(pressed, lambda p: max(p) < 100)]
+    letters = [b for b in letters if b[0] > 4 and b[1] > 4 and b[2] < bw - 4 and b[3] < bh - 4]  # non il nero attorno
+    lx0, ly0 = min(b[0] for b in letters) - 3, min(b[1] for b in letters) - 3
+    lx1, ly1 = max(b[2] for b in letters) + 2, max(b[3] for b in letters) + 2
+    ImageDraw.Draw(pressed).rectangle((lx0, ly0, lx1, ly1), fill=(244, 129, 0))
+    save_extra("pulsante", button)
+    save_extra("pulsante_premuto", pressed)
 
     # Bit animato: maschere senza viso, appoggiate in basso e centrate dove stava il Bit della tavola
     frames = [bit_frame(f) for f in bit_frames_from_animation(args.fonts, tmp)]
     fw, fh = frames[0][0].size
     layout["bit"] = (((drawn[0] + drawn[2]) // 2 - fw // 2) & ~1, (drawn[3] - fh) & ~1)
+    bit_colore = (((drawn_colore[0] + drawn_colore[2]) // 2 - fw // 2) & ~1, (drawn_colore[3] - fh) & ~1)
     anchors, heads = [], []
     # Sagome diverse del corpo (molti fotogrammi hanno la stessa): frame_mask[i] = sagoma del fotogramma i
     masks, frame_mask = [], []
@@ -788,11 +818,9 @@ def main() -> None:
     default_eyes = next((i for i, (_, _, p) in enumerate(eyes) if same_shape(p, face_eyes)), 0)
     default_mouth = next((i for i, (_, _, p) in enumerate(mouths) if same_shape(p, face_mouth)), 0)
 
-    # Palpebre chiuse, viso del Bit morto, espressioni
+    # Palpebre chiuse ed espressioni
     for i, b in enumerate(blinks):
         sized(f"palpebre_{i + 1}", b)
-    sized("morto_occhi", cells(ascii_art(MORTO_OCCHI).convert("RGBA"), BIT_CELL))
-    sized("morto_bocca", cells(ascii_art(MORTO_BOCCA).convert("RGBA"), BIT_CELL))
     spot_accorda = spots["accorda"]
     expr_pos = {}
     for name, (part, (x, y)) in expressions.items():
@@ -882,6 +910,21 @@ def main() -> None:
     shop_arrows = [b for b in components(screens["negozio"], lambda p: max(p) > 40, join=8) if b[2] < D // 2 - 40]
     rects["shop_rows"] = sorted((0, b[1] - 20, D, b[3] + 20) for b in shop_arrows if 40 <= b[3] - b[1] < 60)
 
+    # Voci del menu: l'icona diventa un'immagine a parte, così il firmware la fa saltare;
+    # il salto è di un "pixel" del disegno dell'icona
+    icon_cells = []
+    for item in MENU_ICONS:
+        img = screens[f"menu_{item}"]
+        button = max(components(img, lambda p: max(p) > 40, join=3), key=lambda b: b[3])
+        icon = img.copy()
+        ImageDraw.Draw(icon).rectangle((0, button[1] - 4, D, D), fill=0)
+        box = even_box(icon.getbbox())
+        save(f"icona_{item}", icon, box)
+        crop = icon.crop(box).convert("RGBA")
+        icon_cells.append(round(crop.height / pixel_grid(crop).height))
+        ImageDraw.Draw(img).rectangle((0, 0, D, button[1] - 4), fill=0)
+    icon_bob = max(set(icon_cells), key=icon_cells.count)
+
     for name, img in screens.items():
         if name in PATCHES:
             continue
@@ -941,6 +984,8 @@ def main() -> None:
     lines.append(f"#define ARROW_COUNT {len(arrows)}")
     lines.append("#define ARROWS_INIT {" + ", ".join(c_rect(b) for b in arrows) + "}")
     lines.append(f"#define ARROW_COSMETICI_COUNT {len(arrows_cosmetici)}")
+    lines.append(f"// Il pulsante OK della creazione è spostato così rispetto a quello dei Cosmetici")
+    lines.append(f"#define COLORE_OK_SHIFT {ok_shift[0]}, {ok_shift[1]}")
     lines.append("#define ARROWS_COSMETICI_INIT {" + ", ".join(c_rect(b) for b in arrows_cosmetici) + "}")
     lines.append("")
     lines.append("// Bit animato: fotogrammi (maschere A8 colorate dal firmware), occhi e bocche, in più dimensioni")
@@ -968,20 +1013,19 @@ def main() -> None:
     lines.append("}")
     lines.append("")
     lines.append("// Visi speciali per dimensione: espressioni delle tavole dell'accordatore (con la posizione rispetto")
-    lines.append("// al Bit nel primo fotogramma) e occhi/bocca del Bit morto")
+    lines.append("// al Bit nel primo fotogramma), solo per l'accordatore")
     for name in ESPRESSIONI:
         lines.append(f"#define FACE_{name.upper()}_IMGS {{{c_imgs('faccia_' + name)}}}")
         lines.append(f"#define FACE_{name.upper()}_POS {{"
                      + ", ".join(c_point(expr_pos[name], k) for k in range(len(size_scales))) + "}")
-    lines.append(f"#define DEAD_EYES_IMGS {{{c_imgs('morto_occhi')}}}")
-    lines.append(f"#define DEAD_MOUTH_IMGS {{{c_imgs('morto_bocca')}}}")
     lines.append("")
     lines.append("// Dove mettere il Bit personalizzato: x, y e dimensione (indice in BIT_SIZES_INIT)")
-    lines.append(f"#define BIT_SPOT_COLORE {{{layout['bit'][0]}, {layout['bit'][1]}, 0}}")
+    lines.append(f"#define BIT_SPOT_COLORE {{{bit_colore[0]}, {bit_colore[1]}, 0}}")
     lines.append(f"#define BIT_SPOT_COSMETICI {{{layout['bit'][0]}, {layout['bit'][1]}, 0}}")
     for spot, (x, y, k) in spots.items():
         lines.append(f"#define BIT_SPOT_{spot.upper()} {{{x}, {y}, {k}}}")
     lines.append(f"#define DEFAULT_EYES {default_eyes}   // il viso disegnato sul Bit nella tavola")
+    lines.append(f"#define MENU_ICON_BOB {icon_bob}   // salto delle icone del menu: un pixel del loro disegno")
     lines.append(f"#define DEFAULT_MOUTH {default_mouth}")
     lines.append("")
     lines.append("// Accessori del negozio (tools/estrai_interfacce.py, ACCESSORI): immagine nel negozio, immagini sul Bit")

@@ -35,8 +35,6 @@ static const face_t FACES[] = {
     [BIT_EXPR_ANGRY] = {FACE_ARRABBIATO_IMGS, FACE_ARRABBIATO_POS},
     [BIT_EXPR_SAD] = {FACE_TRISTE_IMGS, FACE_TRISTE_POS},
 };
-static const lv_image_dsc_t *const DEAD_EYES[BIT_SIZE_COUNT] = DEAD_EYES_IMGS;
-static const lv_image_dsc_t *const DEAD_MOUTH[BIT_SIZE_COUNT] = DEAD_MOUTH_IMGS;
 
 typedef struct {
     const char *name;
@@ -79,18 +77,9 @@ static void draw(void)
     lv_image_set_src(s_body, size->frames[f]);
     lv_obj_set_style_image_recolor(s_body, lv_color_hex(dead ? DEAD_COLOR : COLORS[s->color]), 0);
 
-    // Viso: espressione della schermata, oppure quella della salute, oppure il viso scelto
-    bit_expr_t expr = s_expr;
-    if (expr == BIT_EXPR_NONE && health == BIT_HEALTH_TIRED) {
-        expr = BIT_EXPR_SAD;    // stanco: tavola 36
-    } else if (expr == BIT_EXPR_NONE && health == BIT_HEALTH_SICK) {
-        expr = BIT_EXPR_ANGRY;  // malato: tavola 25
-    }
-    if (dead) {
-        lv_obj_add_flag(s_face, LV_OBJ_FLAG_HIDDEN);
-        place_center(s_eyes, DEAD_EYES[s_size], face->x, face->y);
-        place_center(s_mouth, DEAD_MOUTH[s_size], face->w, face->h);
-    } else if (expr != BIT_EXPR_NONE) {
+    // Viso: l'espressione dell'accordatore, altrimenti sempre quello scelto nel guardaroba
+    const bit_expr_t expr = s_expr;
+    if (expr != BIT_EXPR_NONE) {
         // Le espressioni sono disegnate sul primo fotogramma: si spostano come gli occhi
         const face_t *fc = &FACES[expr];
         lv_image_set_src(s_face, fc->imgs[s_size]);
@@ -101,7 +90,7 @@ static void draw(void)
         lv_obj_add_flag(s_mouth, LV_OBJ_FLAG_HIDDEN);
     } else {
         lv_obj_add_flag(s_face, LV_OBJ_FLAG_HIDDEN);
-        const int blink = BLINK[f];
+        const int blink = dead ? 0 : BLINK[f];
         place_center(s_eyes, blink ? size->blinks[blink - 1] : size->eyes[s->eyes], face->x, face->y);
         place_center(s_mouth, size->mouths[s->mouth], face->w, face->h);
     }

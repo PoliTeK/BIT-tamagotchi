@@ -34,8 +34,6 @@
   "bit_3_s1_a8",
   "bit_4_a8",
   "bit_4_s1_a8",
-  "bit_5_a8",
-  "bit_5_s1_a8",
   "bocca_2",
   "bocca_2_s1",
   "bocca_4",
@@ -56,6 +54,7 @@
   "cifra_7_a8",
   "cifra_8_a8",
   "cifra_9_a8",
+  "colore",
   "conferma",
   "conferma_no",
   "conferma_si",
@@ -67,6 +66,8 @@
   "faccia_felice_s1",
   "faccia_triste",
   "faccia_triste_s1",
+  "freccia_dx",
+  "freccia_sx",
   "home",
   "icona_accorda",
   "icona_cosmetici",
@@ -102,10 +103,6 @@
   "menu_opzioni",
   "menu_pratica",
   "menu_pratica_premuto",
-  "morto_bocca",
-  "morto_bocca_s1",
-  "morto_occhi",
-  "morto_occhi_s1",
   "negozio",
   "num_pieno_0_a8",
   "num_pieno_1_a8",
@@ -148,6 +145,8 @@
   "pratica",
   "pratica_libero",
   "pratica_tempo",
+  "pulsante",
+  "pulsante_premuto",
   "sessione_libero",
   "sessione_silenzio",
   "sessione_tempo_0",
@@ -159,5 +158,5 @@
   "suono_icona_1",
   "suono_icona_2"
  ],
- "byte_rgb565": 6605078
+ "byte_rgb565": 6244418
 }
