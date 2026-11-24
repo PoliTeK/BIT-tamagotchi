@@ -96,6 +96,18 @@ static const placed_t MENU_BASE[MENU_COUNT] = {
     [M_COSMETICI] = {IMG(menu_cosmetici, MENU_COSMETICI)},
 };
 
+// Icona di ogni voce, separata dal suo pulsante: salta su e giù di un pixel del suo disegno
+static const placed_t MENU_ICON[MENU_COUNT] = {
+    [M_PRATICA] = {IMG(icona_pratica, ICONA_PRATICA)},
+    [M_ACCORDA] = {IMG(icona_accorda, ICONA_ACCORDA)},
+    [M_LIVELLI] = {IMG(icona_livelli, ICONA_LIVELLI)},
+    [M_NEGOZIO] = {IMG(icona_negozio, ICONA_NEGOZIO)},
+    [M_COSMETICI] = {IMG(icona_cosmetici, ICONA_COSMETICI)},
+};
+// A tempo con il Bit: lui cambia fotogramma ogni 200 ms e dondola in 4 fotogrammi; l'icona sta
+// su per due fotogrammi e giù per altri due
+#define ICON_BOB_MS 400
+
 // Pulsante sotto l'icona di ogni voce (il Bit non ne ha: si tocca lui)
 static const button_t MENU_BTN[MENU_COUNT] = {
     [M_PRATICA] = {RECT_MENU_PRATICA_PREMUTO, {IMG(menu_pratica_premuto, MENU_PRATICA_PREMUTO)}},
@@ -192,6 +204,10 @@ static const round_rect_t DLG_BUTTONS = DIALOG_BUTTONS;
 static lv_obj_t *s_scr;
 static lv_obj_t *s_base;
 static lv_obj_t *s_base_next;  // voce del menu che entra durante lo scorrimento
+static lv_obj_t *s_icon;       // icona della voce del menu
+static lv_obj_t *s_icon_next;  // icona della voce che entra durante lo scorrimento
+static lv_timer_t *s_icon_timer;
+static bool s_icon_up;
 static lv_obj_t *s_patch;
 static lv_obj_t *s_digits[HUD_MAX_DIGITS];
 static lv_obj_t *s_items[SHOP_ROW_COUNT];
@@ -382,11 +398,26 @@ static void bit_place(const bit_spot_t *spot)
     bit_view_show(spot->x, spot->y, spot->size);
 }
 
-// Voce del carosello: la sua icona; sulla prima c'è il Bit grande
+// Icona su e giù a scatti, come la pixel art del Bit
+static void icon_timer_cb(lv_timer_t *t)
+{
+    s_icon_up = !s_icon_up;
+    lv_obj_set_y(s_icon, MENU_ICON[s_menu].y - (s_icon_up ? MENU_ICON_BOB : 0));
+}
+
+// Voce del carosello: icona e pulsante; sulla prima c'è il Bit grande
 static void show_menu(int index)
 {
     s_menu = (index + MENU_COUNT) % MENU_COUNT;
     set_img(s_base, &MENU_BASE[s_menu]);
+    set_img(s_icon, &MENU_ICON[s_menu]);
+    s_icon_up = false;
+    if (MENU_ICON[s_menu].img) {
+        lv_timer_reset(s_icon_timer);
+        lv_timer_resume(s_icon_timer);
+    } else {
+        lv_timer_pause(s_icon_timer);
+    }
     if (s_menu == M_HOME) {
         bit_place(&SPOT_HOME);
     } else {
@@ -404,11 +435,14 @@ static void slide_cb(void *var, int32_t t)
     const placed_t *from = &MENU_BASE[s_menu], *to = &MENU_BASE[s_slide_to];
     lv_obj_set_x(s_base, from->x - s_slide_dir * t);
     lv_obj_set_x(s_base_next, to->x + s_slide_dir * (LV_HOR_RES - t));
+    lv_obj_set_x(s_icon, MENU_ICON[s_menu].x - s_slide_dir * t);
+    lv_obj_set_x(s_icon_next, MENU_ICON[s_slide_to].x + s_slide_dir * (LV_HOR_RES - t));
 }
 
 static void slide_done(lv_anim_t *a)
 {
     lv_obj_add_flag(s_base_next, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(s_icon_next, LV_OBJ_FLAG_HIDDEN);
     show_menu(s_slide_to);
 }
 
@@ -421,6 +455,9 @@ static void slide_menu(int dir)
     s_slide_to = (s_menu + dir + MENU_COUNT) % MENU_COUNT;
     bit_view_hide();  // il Bit della prima voce non scorre: ricompare a scorrimento finito
     set_img(s_base_next, &MENU_BASE[s_slide_to]);
+    set_img(s_icon_next, &MENU_ICON[s_slide_to]);
+    lv_timer_pause(s_icon_timer);
+    lv_obj_set_y(s_icon, MENU_ICON[s_menu].y);
     lv_anim_t a;
     lv_anim_init(&a);
     lv_anim_set_var(&a, s_base_next);
@@ -865,6 +902,9 @@ static void show(state_t state)
     lv_anim_delete(s_base, NULL);
     lv_anim_delete(s_base_next, NULL);
     lv_obj_add_flag(s_base_next, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(s_icon, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(s_icon_next, LV_OBJ_FLAG_HIDDEN);
+    lv_timer_pause(s_icon_timer);
     if (s_boot_timer) {
         lv_timer_delete(s_boot_timer);
         s_boot_timer = NULL;
@@ -1551,6 +1591,10 @@ void round_ui_create(void)
     // Dal basso verso l'alto: sfondo, toppe, numeri, slider, Bit, testi
     s_base = new_image();
     s_base_next = new_image();
+    s_icon = new_image();
+    s_icon_next = new_image();
+    s_icon_timer = lv_timer_create(icon_timer_cb, ICON_BOB_MS, NULL);
+    lv_timer_pause(s_icon_timer);
     s_patch = new_image();
     for (int i = 0; i < HUD_MAX_DIGITS; i++) {
         s_digits[i] = new_image();
