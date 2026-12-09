@@ -1,0 +1,13 @@
+{
+  "name": "BIT",
+  "version": "sviluppo",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32-C6",
+      "parts": [
+        { "path": "firmware/bit-tamagotchi-completo.bin", "offset": 0 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIT tamagotchi</title>
+<meta name="description" content="BIT è il tamagotchi per chitarristi: il tuo Bit sta bene solo se ti alleni con costanza. Progetto open source di PoliTeK su ESP32-C6. Provalo nel browser.">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="./">BIT</a>
+    <a href="demo/">Simulatore</a>
+    <a href="flash/">Carica il firmware</a>
+    <a href="https://github.com/PoliTeK/BIT-tamagotchi">GitHub</a>
+  </nav>
+
+  <section class="hero">
+    <div>
+      <h1>BIT tamagotchi</h1>
+      <p class="lead">Il tamagotchi per chitarristi. Dentro un piccolo display rotondo vive il <b>Bit</b>:
+        sta bene solo se suoni con costanza, e ti ascolta davvero, dal microfono.</p>
+      <div class="actions">
+        <a class="btn primary" href="demo/">Provalo nel browser</a>
+        <a class="btn" href="flash/">Carica il firmware sul device</a>
+      </div>
+    </div>
+    <img class="bit" src="img/bit.png" alt="Il Bit, una creatura arancione in pixel art">
+  </section>
+
+  <h2>Com'è fatto</h2>
+  <div class="shots">
+    <figure><img src="img/menu.png" alt="Il Bit nel menu" loading="lazy"><figcaption>Il tuo Bit</figcaption></figure>
+    <figure><img src="img/crea_bit.png" alt="Creazione del Bit" loading="lazy"><figcaption>Crea il tuo Bit</figcaption></figure>
+    <figure><img src="img/accorda.png" alt="Accordatore" loading="lazy"><figcaption>Accordatore</figcaption></figure>
+    <figure><img src="img/impostazioni.png" alt="Impostazioni" loading="lazy"><figcaption>Impostazioni</figcaption></figure>
+  </div>
+  <p class="muted">Immagini prese dal simulatore, che esegue lo stesso codice del device.</p>
+
+  <h2>Cosa fa la demo</h2>
+  <div class="cards">
+    <div class="card"><h3>Crea il tuo Bit</h3><p>Al primo avvio scegli colore, occhi, bocca e il colore dell'interfaccia.</p></div>
+    <div class="card"><h3>Pratica</h3><p>Libera o a tempo con il metronomo. Ogni minuto suonato e intonato vale punti; c'è un obiettivo al giorno.</p></div>
+    <div class="card"><h3>Accorda</h3><p>Accordatore per chitarra in accordatura standard: riconosce la corda, La a 440, 432 o 430 Hz. Il Bit è felice quando sei intonato.</p></div>
+    <div class="card"><h3>Salute</h3><p>Senza pratica il Bit si stanca, si ammala e alla fine muore. Raggiungi l'obiettivo e guarisce.</p></div>
+    <div class="card"><h3>Livelli e negozio</h3><p>I punti fanno salire di livello e comprano accessori da indossare nei Cosmetici.</p></div>
+    <div class="card"><h3>Impostazioni</h3><p>Swipe dall'alto: luce, suono, batteria, spegnimento e reset del Bit.</p></div>
+  </div>
+
+  <h2>Provalo subito</h2>
+  <div class="box">
+    <p>Il <a href="demo/">simulatore</a> è il firmware vero, compilato in WebAssembly: stesse schermate, stesse regole,
+      stesso riconoscimento delle note. Usa il microfono del computer o una corda simulata per l'accordatore e la pratica.
+      In modalità demo un giorno dura 5 minuti e un minuto di pratica 6 secondi.</p>
+    <a class="btn primary" href="demo/">Apri il simulatore</a>
+  </div>
+
+  <h2>Il device</h2>
+  <table>
+    <tr><th>Scheda</th><td><a href="https://www.waveshare.com/product/esp32-c6-touch-amoled-1.32.htm">Waveshare ESP32-C6-Touch-AMOLED-1.32</a></td></tr>
+    <tr><th>Display</th><td>AMOLED rotondo 1,32" 466×466, touch</td></tr>
+    <tr><th>Audio</th><td>microfono e speaker (codec ES8311)</td></tr>
+    <tr><th>Alimentazione</th><td>USB-C o batteria LiPo</td></tr>
+  </table>
+  <p>Hai la scheda? <a href="flash/">Carica il firmware dal browser</a> in un minuto, senza installare niente.</p>
+
+  <footer>
+    BIT tamagotchi è un progetto open source di <b>PoliTeK</b>.
+    Codice <a href="https://github.com/PoliTeK/BIT-tamagotchi/blob/main/LICENSE">GPL-3.0</a>,
+    grafica <a href="https://github.com/PoliTeK/BIT-tamagotchi/blob/main/assets/LICENSE.md">CC BY-SA 4.0</a>.
+    &middot; <a href="https://github.com/PoliTeK/BIT-tamagotchi">Codice sorgente</a>
+  </footer>
+</div>
+</body>
+</html>

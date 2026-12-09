@@ -1,0 +1,119 @@
+/* Stile comune delle pagine del sito (docs/index.html, docs/flash/). Il simulatore ha il suo, simile. */
+@font-face {
+  font-family: "Pixel Operator";
+  src: url("demo/PixelOperator.ttf") format("truetype");
+  font-display: swap;
+}
+
+:root {
+  --orange: #f48100;
+  --bg: #0e0e10;
+  --panel: #18181b;
+  --line: #2c2c31;
+  --text: #ececec;
+  --muted: #9a9aa2;
+  --pixel: "Pixel Operator", ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+a { color: var(--orange); }
+
+.wrap { max-width: 1000px; margin: 0 auto; padding: 0 24px; }
+
+nav {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  padding: 18px 0;
+  font: 20px var(--pixel);
+}
+nav a { color: var(--muted); text-decoration: none; }
+nav a:hover, nav a.here { color: var(--orange); }
+nav .brand { color: var(--orange); font-size: 26px; margin-right: auto; }
+
+h1, h2, h3 { font-family: var(--pixel); font-weight: normal; color: var(--orange); line-height: 1.1; }
+h1 { font-size: clamp(44px, 8vw, 76px); margin: 0; }
+h2 { font-size: 34px; margin: 56px 0 12px; }
+h3 { font-size: 24px; margin: 0 0 6px; }
+
+.hero {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 32px;
+  align-items: center;
+  padding: 32px 0 8px;
+}
+.hero p.lead { font-size: 21px; color: var(--text); max-width: 34em; }
+.hero img.bit { width: 180px; image-rendering: pixelated; }
+@media (max-width: 700px) {
+  .hero { grid-template-columns: 1fr; }
+  .hero img.bit { width: 120px; order: -1; }
+}
+
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.btn {
+  display: inline-block;
+  padding: 10px 20px;
+  border-radius: 10px;
+  border: 1px solid var(--orange);
+  color: var(--orange);
+  text-decoration: none;
+  font: 22px var(--pixel);
+}
+.btn.primary { background: var(--orange); color: #000; }
+.btn:hover { filter: brightness(1.15); }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px 20px;
+}
+.card p { margin: 0; color: var(--muted); }
+
+.shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
+.shots figure { margin: 0; text-align: center; }
+.shots img { width: 100%; border-radius: 50%; background: #000; box-shadow: 0 0 0 6px #1d1d21; }
+.shots figcaption { color: var(--muted); font-size: 15px; margin-top: 8px; }
+
+table { border-collapse: collapse; width: 100%; }
+td, th { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: normal; width: 30%; }
+
+ol.steps { padding-left: 1.2em; }
+ol.steps li { margin: 10px 0; }
+
+.box {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px 24px;
+}
+.warn { border-color: #6b4a1a; }
+.muted { color: var(--muted); }
+
+code, kbd {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: .9em;
+  background: #222226;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+footer {
+  margin: 64px 0 0;
+  padding: 24px 0 40px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 15px;
+}

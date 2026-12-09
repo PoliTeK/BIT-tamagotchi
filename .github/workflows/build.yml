@@ -1,9 +1,17 @@
-name: Build firmware
+name: Build
 
+# - ogni push e pull request: test delle regole, firmware e simulatore web;
+# - push su main: pubblica il sito su GitHub Pages (pagina, simulatore e flasher con il firmware appena compilato);
+# - tag v*: crea la Release con l'immagine completa del firmware.
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
+  workflow_dispatch:
+
+env:
+  EMSCRIPTEN_VERSION: "7.0.4"
 
 jobs:
   host-test:
@@ -16,7 +24,7 @@ jobs:
           cmake --build build-host
           ctest --test-dir build-host --output-on-failure
 
-  build:
+  firmware:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,3 +46,100 @@ jobs:
             build/bootloader/bootloader.bin
             build/partition_table/partition-table.bin
             build/flasher_args.json
+
+  simulator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: ${{ env.EMSCRIPTEN_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Compila il simulatore in WebAssembly
+        run: |
+          emcmake cmake -S sim -B build-sim -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-sim -j
+
+      - name: Prova senza browser e screenshot
+        run: node sim/test/smoke.mjs build-sim/www build-sim/screenshots
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bit-simulatore
+          path: |
+            build-sim/www
+            build-sim/screenshots
+
+  pages:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [host-test, firmware, simulator]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # per git describe
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: bit-tamagotchi-firmware
+          path: firmware
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: bit-simulatore
+          path: sim-out
+
+      - name: Prepara il sito
+        run: |
+          version="$(git describe --tags --always)"
+          mkdir -p site
+          cp -r docs/. site/
+          mkdir -p site/demo site/img site/flash/firmware
+          cp -r sim-out/www/. site/demo/
+          cp sim-out/screenshots/*.png site/img/
+          cp assets/BIT_image.png site/img/bit.png
+          cp firmware/bit-tamagotchi-completo.bin site/flash/firmware/
+          sed -i "s/\"version\": \"sviluppo\"/\"version\": \"${version}\"/" site/flash/manifest.json
+          touch site/.nojekyll
+          ls -R site | head -50
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [host-test, firmware, simulator]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: bit-tamagotchi-firmware
+          path: firmware
+
+      - name: Crea la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" firmware/bit-tamagotchi-completo.bin \
+            --repo "${GITHUB_REPOSITORY}" --title "BIT ${GITHUB_REF_NAME}" --generate-notes \
+            $([[ "${GITHUB_REF_NAME}" == *-* ]] && echo --prerelease)
