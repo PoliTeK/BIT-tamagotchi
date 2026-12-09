@@ -391,7 +391,7 @@ static void page_text(lv_obj_t *tile)
         y += lv_font_get_line_height(samples[i].font) + 10;
     }
     lv_obj_t *note = label_create(tile, &lv_font_montserrat_12, COL_MUTED,
-                                  "font provvisori, senza accenti:\nquelli definitivi li disegna il designer");
+                                  "font LVGL di sistema (senza accenti)");
     lv_obj_align(note, LV_ALIGN_BOTTOM_MID, 0, -28);
 }
 

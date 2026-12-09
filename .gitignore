@@ -17,3 +17,13 @@ assets/build/
 # Firmware pronto da caricare (si pubblica nelle Release, non nel repo)
 dist/
 build-host/
+build_lcd/
+
+# Simulatore web e sito (generati da sim/ e dalla CI)
+build-sim/
+site/
+
+# File di lavoro del designer, non pubblicati
+assets/brandidentity.pdf
+assets/fonts/*.zip
+docs/DOMANDE_FASE_B.txt

@@ -24,6 +24,8 @@
   "acquisto",
   "acquisto_no",
   "acquisto_si",
+  "batteria_piena",
+  "batteria_vuota",
   "bit_0_a8",
   "bit_0_s1_a8",
   "bit_1_a8",
@@ -165,5 +167,5 @@
   "suono_icona_1",
   "suono_icona_2"
  ],
- "byte_rgb565": 5949946
+ "byte_rgb565": 5962746
 }

@@ -15,6 +15,8 @@ typedef struct {
 #define POS_ACQUISTO 98, 68
 #define POS_ACQUISTO_NO 100, 330
 #define POS_ACQUISTO_SI 234, 330
+#define POS_BATTERIA_PIENA 134, 25
+#define POS_BATTERIA_VUOTA 134, 25
 #define POS_BIT 146, 138
 #define POS_COLORE 164, 382
 #define POS_CONFERMA 98, 68
@@ -175,6 +177,11 @@ typedef struct {
 #define WAVE_TEMPO {39, 260, 380, 191}
 #define WAVE_TEMPO_FLAT_Y 90
 #define WAVE_STEP 10
+
+// Batteria in cima alle impostazioni: zona da riempire dentro il contorno, quadretto, zona della percentuale
+#define BATT_INNER {154, 35, 50, 20}
+#define BATT_CELL 10
+#define BATT_TEXT {224, 35, 108, 20}
 #define DIGIT_COLOR 0xF48100      // arancione delle grafiche
 #define DIGITS_INIT {&img_cifra_0_a8, &img_cifra_1_a8, &img_cifra_2_a8, &img_cifra_3_a8, &img_cifra_4_a8, &img_cifra_5_a8, &img_cifra_6_a8, &img_cifra_7_a8, &img_cifra_8_a8, &img_cifra_9_a8}
 

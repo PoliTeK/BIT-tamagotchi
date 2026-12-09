@@ -6,6 +6,7 @@ Sorgenti (in assets/):
   Luce e Suono, livelli a percorso, contatore dei punti nelle sessioni e nel negozio);
 - "tavola disegno 11 corretta.svg": la tavola 11 (INFO 2) corretta;
 - "prima costruzione.svg": la creazione del Bit al primo avvio (quattro file di frecce e OK);
+- batteria.svg: le impostazioni con il modulo batteria in alto (icona e percentuale);
 - "animazione bit.svg": i dodici fotogrammi del Bit (dondola e sbatte le palpebre);
 - personalize/: occhi (file che iniziano per "o") e bocche (file che iniziano per "b") del Bit.
 
@@ -14,7 +15,7 @@ le espressioni del Bit (felice, arrabbiato, triste) sono i visi delle tavole del
 
 Passi:
 1. disegna gli SVG con Edge in modalità headless, caricando i font pixel del designer
-   (8-bit Arcade In/Out e Pixel Operator: non sono nel repo, vanno scaricati da dafont.com);
+   (8-bit Arcade In/Out e Pixel Operator, in assets/fonts);
 2. ritaglia ogni schermata rotonda (cerchi di raggio 233 = 466 px, la risoluzione del display);
 3. per non riempire la flash salva ogni schermata senza il nero attorno, e le varianti
    (pulsante premuto, fotogrammi delle animazioni) solo come "toppa" della zona che cambia;
@@ -27,7 +28,8 @@ Passi:
 I dettagli neri piccoli (occhi, testo dentro i pulsanti pieni) diventano un nero quasi puro e i pixel
 quasi neri dei bordi sfumati diventano nero: così il nero di sfondo è sempre esattamente 0x000000.
 
-Richiede Pillow e Microsoft Edge. Uso:
+Richiede Pillow e Microsoft Edge (o un altro browser Chromium indicato con la variabile d'ambiente
+EDGE_PATH). Uso:
     python tools/estrai_interfacce.py [--fonts CARTELLA_FONT]
 
 I font del designer ("8-bit Arcade In.ttf", "8-bit Arcade Out.ttf", "PixelOperator.ttf") sono in assets/fonts.
@@ -36,6 +38,7 @@ I font del designer ("8-bit Arcade In.ttf", "8-bit Arcade Out.ttf", "PixelOperat
 import argparse
 import copy
 import json
+import os
 import re
 import subprocess
 import tempfile
@@ -48,7 +51,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
 OUT = ASSETS / "round"
 HEADER = ROOT / "main" / "round_layout.h"
-EDGE = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
+EDGE = Path(os.environ.get("EDGE_PATH", r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"))
 D = 466
 R = D // 2
 NEAR_BLACK = (8, 8, 8)    # dettagli neri, distinti dal nero di sfondo
@@ -93,7 +96,8 @@ NAMES = {
 CLEAN = {38: "accessori", 39: "testo", 50: "testo", 51: "testo", **{301 + i: "testo" for i in range(8)}}
 
 # File con poche schermate senza nome: nomi nell'ordine di lettura (dall'alto in basso, da sinistra a destra).
-ORDERED = {"tavola disegno 11 corretta.svg": ["info_2"], "prima costruzione.svg": ["colore"]}
+ORDERED = {"tavola disegno 11 corretta.svg": ["info_2"], "prima costruzione.svg": ["colore"],
+           "batteria.svg": ["batteria"]}
 
 ANIM_SVG = ASSETS / "animazione bit.svg"
 BIT_CANVAS = (170, 190)  # ogni fotogramma del Bit, appoggiato in basso e centrato
@@ -948,6 +952,24 @@ def main() -> None:
                     knob_max = knob[0]
             slider[f"{kind}_y"] = even_box(track)[1]
 
+    # Batteria (batteria.svg, sopra le impostazioni): icona piena a quadretti con il polo a sinistra e la
+    # percentuale a destra. La batteria vuota è il contorno di un quadretto; il firmware ci mette dentro
+    # la parte piena, a colonne, dal lato opposto al polo. La percentuale la scrive il firmware.
+    batt_img = screens.pop("batteria")
+    top = [b for b in components(batt_img, lambda p: max(p) > 40, join=3) if b[3] < 85]
+    icon_box = min(top, key=lambda b: b[0])
+    text_boxes = [b for b in top if b[0] > icon_box[2]]
+    batt_text = (min(b[0] for b in text_boxes), min(b[1] for b in text_boxes),
+                 max(b[2] for b in text_boxes), max(b[3] for b in text_boxes))
+    full_icon = batt_img.crop(icon_box)
+    batt_cell = round(full_icon.height / pixel_grid(full_icon.convert("RGBA")).height)
+    x0, y0, x1, y1 = icon_box
+    batt_inner = (x0 + 2 * batt_cell, y0 + batt_cell, x1 - batt_cell, y1 - batt_cell)  # dentro il contorno
+    empty_icon = batt_img.copy()
+    ImageDraw.Draw(empty_icon).rectangle((batt_inner[0], batt_inner[1], batt_inner[2] - 1, batt_inner[3] - 1), fill=0)
+    save("batteria_piena", batt_img, icon_box)
+    save("batteria_vuota", empty_icon, icon_box)
+
     # Negozio: una fila per ogni freccia a sinistra
     shop_arrows = [b for b in components(screens["negozio"], lambda p: max(p) > 40, join=8) if b[2] < D // 2 - 40]
     rects["shop_rows"] = sorted((0, b[1] - 20, D, b[3] + 20) for b in shop_arrows if 40 <= b[3] - b[1] < 60)
@@ -1098,6 +1120,11 @@ def main() -> None:
         lines.append(f"#define WAVE_{kind.upper()} {{{wave['x']}, {wave['y']}, {wave['w']}, {wave['h']}}}")
         lines.append(f"#define WAVE_{kind.upper()}_FLAT_Y {wave['flat_y']}")
     lines.append(f"#define WAVE_STEP {waves['libero']['cell']}")
+    lines.append("")
+    lines.append("// Batteria in cima alle impostazioni: zona da riempire dentro il contorno, quadretto, zona della percentuale")
+    lines.append(f"#define BATT_INNER {c_rect(batt_inner)}")
+    lines.append(f"#define BATT_CELL {batt_cell}")
+    lines.append(f"#define BATT_TEXT {c_rect(batt_text)}")
     lines.append("#define DIGIT_COLOR 0xF48100      // arancione delle grafiche")
     lines.append("#define DIGITS_INIT {" + ", ".join(f"&img_cifra_{d}_a8" for d in range(10)) + "}")
     lines.append("")
