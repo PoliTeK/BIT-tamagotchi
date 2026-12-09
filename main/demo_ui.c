@@ -13,7 +13,6 @@
 
 #include "bsp.h"
 #include "board_pins.h"
-#include "bit_frames.h"
 #include "demo_ui.h"
 
 #define COL_BG      0x0B0B10
@@ -32,7 +31,6 @@ static const char *const PAGE_TITLES[PAGE_COUNT] = {
 };
 
 // Palette di partenza proposta al designer (Sweetie 16 di GrafxKid) più l'arancione del Bit.
-// Gli stessi colori sono in assets/templates/bit_palette.gpl.
 static const uint32_t PALETTE[] = {
     0x1A1C2C, 0x5D275D, 0xB13E53, 0xEF7D57, 0xFFCD75, 0xA7F070, 0x38B764, 0x257179,
     0x29366F, 0x3B5DC9, 0x41A6F6, 0x73EFF7, 0xF4F4F4, 0x94B0C2, 0x566C86, 0x333C57,
@@ -55,6 +53,34 @@ static lv_obj_t *label_create(lv_obj_t *parent, const lv_font_t *font, uint32_t 
 
 /* ---------- Bit animato ---------- */
 
+// Il Bit disegnato a blocchi da 4 pixel (16x16 blocchi = 64x64 px) che saltella di un blocco:
+// basta per provare le scale 1x, 2x e 3x sul display. Il Bit vero dell'interfaccia è in bit_view.c.
+#define BIT_W     64
+#define BIT_H     64
+#define BIT_BLOCK 4
+#define BIT_FRAMES 4
+#define BIT_FPS   4
+#define BIT_COLOR 0xFF6700
+
+static const char *const BIT_MAP[BIT_H / BIT_BLOCK] = {
+    "................",
+    "................",
+    "................",
+    "....##..........",
+    "....######......",
+    "....########....",
+    "....########....",
+    "....####o#o#....",
+    "....####o#o#....",
+    "....########....",
+    ".....####o##....",
+    ".....#######....",
+    "......#####.....",
+    "................",
+    "................",
+    "................",
+};
+
 // RGB565A8: prima 64x64 colori a 16 bit, poi 64x64 byte di trasparenza.
 static uint16_t s_bit_buf[BIT_W * BIT_H * 3 / 2];
 static const lv_image_dsc_t s_bit_dsc = {
@@ -72,17 +98,19 @@ static lv_obj_t *s_bit_imgs[2];
 static int s_bit_frame;
 static int s_bit_scale = 2;
 
+// Fotogrammi 1 e 2: il Bit è un blocco più in alto
 static void bit_load_frame(int frame)
 {
-    const uint16_t *src = bit_frames[frame];
+    const int lift = (frame == 1 || frame == 2) ? 1 : 0;
+    const uint16_t body = lv_color_to_u16(lv_color_hex(BIT_COLOR));
     uint8_t *alpha = (uint8_t *)&s_bit_buf[BIT_W * BIT_H];
-    for (int i = 0; i < BIT_W * BIT_H; i++) {
-        // I frame sono già con i byte scambiati per l'SPI; LVGL li vuole nell'ordine naturale.
-        const uint16_t c = (uint16_t)((src[i] >> 8) | (src[i] << 8));
-        s_bit_buf[i] = c;
-        // Lo sfondo nero del video diventa trasparente.
-        const bool dark = ((c >> 11) & 0x1F) < 3 && ((c >> 5) & 0x3F) < 6 && (c & 0x1F) < 3;
-        alpha[i] = dark ? 0 : 255;
+    for (int y = 0; y < BIT_H; y++) {
+        const int row = y / BIT_BLOCK + lift;
+        for (int x = 0; x < BIT_W; x++) {
+            const char c = row < BIT_H / BIT_BLOCK ? BIT_MAP[row][x / BIT_BLOCK] : '.';
+            s_bit_buf[y * BIT_W + x] = c == '#' ? body : 0;
+            alpha[y * BIT_W + x] = c == '.' ? 0 : 255;
+        }
     }
 }
 

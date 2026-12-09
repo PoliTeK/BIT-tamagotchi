@@ -125,7 +125,7 @@ components/
   audio/              microfono, analisi del suono e suoni (ES8311)
 sim/                  simulatore web (WebAssembly)
 test/host/            test sul PC delle regole del gioco
-tools/                script lato PC: estrazione delle tavole, conversione delle immagini, template
+tools/                script lato PC: estrazione delle tavole e conversione delle immagini
 assets/               tavole del designer, schermate generate, font (licenza CC BY-SA 4.0, con eccezioni)
 docs/                 documentazione e sito (GitHub Pages)
   FLASH.md            caricare il firmware
