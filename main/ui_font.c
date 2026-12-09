@@ -1,10 +1,19 @@
 // Font del designer con tiny_ttf (vedi ui_font.h). I file TTF sono inclusi nel firmware (EMBED_FILES).
 #include "ui_font.h"
 
+#ifdef BIT_SIM
+// Simulatore web (sim/): i TTF diventano array C durante la build
+#include <stddef.h>
+extern const uint8_t pixel_ttf_start[], arcade_ttf_start[];
+extern const size_t pixel_ttf_size, arcade_ttf_size;
+#define pixel_ttf_end  (pixel_ttf_start + pixel_ttf_size)
+#define arcade_ttf_end (arcade_ttf_start + arcade_ttf_size)
+#else
 extern const uint8_t pixel_ttf_start[] asm("_binary_PixelOperator_ttf_start");
 extern const uint8_t pixel_ttf_end[] asm("_binary_PixelOperator_ttf_end");
 extern const uint8_t arcade_ttf_start[] asm("_binary_8_bit_Arcade_In_ttf_start");
 extern const uint8_t arcade_ttf_end[] asm("_binary_8_bit_Arcade_In_ttf_end");
+#endif
 
 #define TEXT_COLOR 0xF48100      // arancione delle grafiche
 #define PT_TO_PX(pt) ((pt) * 300 / 72)

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIT - simulatore</title>
+<meta name="description" content="Prova BIT, il tamagotchi per chitarristi, direttamente nel browser: è il firmware vero compilato in WebAssembly.">
+<link rel="stylesheet" href="sim.css">
+</head>
+<body>
+<header>
+  <a class="home" href="../">&larr; BIT</a>
+  <h1>Simulatore</h1>
+  <p class="sub">Il firmware vero del device, compilato per il browser.</p>
+</header>
+
+<main>
+  <section class="device-area">
+    <div class="device" id="device">
+      <div class="bezel">
+        <canvas id="screen" width="466" height="466" aria-label="Schermo di BIT: tocca e trascina come sul device"></canvas>
+        <div class="overlay" id="loading">Caricamento&hellip;</div>
+        <div class="overlay hidden" id="off">Spento<br><small>premi PWR per riaccendere</small></div>
+      </div>
+      <button class="hw hw-pwr" id="btn-pwr" title="PWR: clic = schermo acceso/spento, tenuto 5 s = spegni (tasto P)">PWR</button>
+      <button class="hw hw-boot" id="btn-boot" title="BOOT: doppio clic = giorno dopo, in modalità demo (tasto N)">BOOT</button>
+    </div>
+    <p class="hint">Tocca lo schermo con il mouse o con il dito. <b>Swipe a destra</b> = indietro,
+      <b>swipe dall'alto in basso</b> = impostazioni.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Suono per l'accordatore e la pratica</h2>
+    <div class="row" role="radiogroup" aria-label="Sorgente del suono">
+      <label><input type="radio" name="src" value="synth" checked> Corda simulata</label>
+      <label><input type="radio" name="src" value="mic"> Microfono</label>
+      <label><input type="radio" name="src" value="off"> Silenzio</label>
+    </div>
+    <div id="synth-controls">
+      <div class="strings" id="strings"></div>
+      <label class="slider">Intonazione <input type="range" id="detune" min="-40" max="40" value="0" step="1">
+        <output id="detune-out">0 cent</output></label>
+    </div>
+    <p class="status" id="audio-status">Il Bit non sta ascoltando.</p>
+
+    <h2>Device</h2>
+    <label class="slider">Batteria <input type="range" id="battery" min="3300" max="4200" value="3950" step="10">
+      <output id="battery-out"></output></label>
+    <div class="row">
+      <button id="btn-day" title="Come un doppio clic su BOOT">Giorno dopo</button>
+      <button id="btn-reset" class="danger">Reset del Bit</button>
+    </div>
+
+    <h2>Comandi</h2>
+    <ul class="keys">
+      <li><kbd>P</kbd> PWR: schermo acceso/spento (tenuto 5 s: spegnimento)</li>
+      <li><kbd>N</kbd> giorno dopo (modalità demo: un giorno dura 5 minuti, un minuto di pratica 6 secondi)</li>
+      <li><kbd>1</kbd>&hellip;<kbd>6</kbd> suona una corda simulata, dal Mi basso al Mi cantino</li>
+    </ul>
+    <p class="note">Il Bit viene salvato nel browser (localStorage), come nella memoria del device.</p>
+  </section>
+</main>
+
+<script src="bit_sim.js"></script>
+<script src="sim.js"></script>
+</body>
+</html>

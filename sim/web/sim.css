@@ -1,0 +1,177 @@
+@font-face {
+  font-family: "Pixel Operator";
+  src: url("PixelOperator.ttf") format("truetype");
+  font-display: swap;
+}
+
+:root {
+  --orange: #f48100;
+  --bg: #0e0e10;
+  --panel: #18181b;
+  --line: #2c2c31;
+  --text: #ececec;
+  --muted: #9a9aa2;
+  --pixel: "Pixel Operator", ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+header {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 24px 0;
+}
+
+header h1 {
+  margin: 4px 0 0;
+  font: 40px/1.1 var(--pixel);
+  color: var(--orange);
+}
+
+.home { color: var(--muted); text-decoration: none; font-family: var(--pixel); font-size: 20px; }
+.home:hover { color: var(--orange); }
+.sub { margin: 4px 0 0; color: var(--muted); }
+
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 32px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  main { grid-template-columns: 1fr; }
+}
+
+.device-area { display: flex; flex-direction: column; align-items: center; }
+
+.device {
+  position: relative;
+  width: min(520px, 86vw);
+  aspect-ratio: 1;
+}
+
+.bezel {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  padding: 5.5%;
+  background: radial-gradient(circle at 30% 25%, #3a3a40, #1b1b1f 60%, #0b0b0d);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .6), inset 0 0 0 2px #45454c;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #000;
+  touch-action: none;
+  cursor: pointer;
+  image-rendering: auto;
+}
+
+.overlay {
+  position: absolute;
+  inset: 5.5%;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: #000;
+  color: var(--orange);
+  font: 28px/1.2 var(--pixel);
+}
+.overlay small { color: var(--muted); font-size: 18px; }
+.hidden { display: none; }
+
+.hw {
+  position: absolute;
+  right: -46px;
+  width: 54px;
+  height: 34px;
+  border: 1px solid #45454c;
+  border-radius: 6px;
+  background: #26262b;
+  color: var(--muted);
+  font: 14px var(--pixel);
+  cursor: pointer;
+  user-select: none;
+}
+.hw:hover { color: var(--text); }
+.hw:active, .hw.held { background: var(--orange); color: #000; }
+.hw-pwr { top: 34%; }
+.hw-boot { top: 56%; }
+
+@media (max-width: 600px) {
+  .hw { right: -8px; width: 46px; }
+}
+
+.hint { color: var(--muted); text-align: center; max-width: 480px; margin-top: 20px; }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 20px 20px;
+}
+
+.panel h2 {
+  font: 22px var(--pixel);
+  color: var(--orange);
+  margin: 18px 0 8px;
+}
+
+.row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+
+button {
+  font: inherit;
+  color: var(--text);
+  background: #26262b;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+button:hover { border-color: var(--orange); }
+button.danger:hover { border-color: #e5484d; color: #ff8a8d; }
+
+.strings { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 12px 0; }
+.strings button { padding: 8px 0; font-family: var(--pixel); font-size: 18px; }
+.strings button.on { background: var(--orange); color: #000; border-color: var(--orange); }
+
+.slider { display: grid; grid-template-columns: 90px 1fr 80px; gap: 8px; align-items: center; margin: 8px 0; }
+.slider output { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+input[type=range] { accent-color: var(--orange); width: 100%; }
+input[type=radio] { accent-color: var(--orange); }
+
+.status { color: var(--muted); min-height: 1.5em; margin: 8px 0 0; }
+.status.live { color: var(--orange); }
+
+.keys { padding-left: 0; list-style: none; margin: 0; color: var(--muted); }
+.keys li { margin: 6px 0; }
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: #222226;
+  color: var(--text);
+  font: 14px var(--pixel);
+  text-align: center;
+}
+.note { color: var(--muted); font-size: 14px; }
