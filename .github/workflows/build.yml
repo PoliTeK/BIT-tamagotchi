@@ -29,6 +29,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Le schermate del display rotondo diventano un file C enorme: senza spazio in più l'assembler
+      # non riesce a scrivere bit_assets.c.obj. Si tolgono SDK che qui non servono.
+      - name: Libera spazio sul disco
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
       - name: Compila con ESP-IDF
         uses: espressif/esp-idf-ci-action@v1
         with:
