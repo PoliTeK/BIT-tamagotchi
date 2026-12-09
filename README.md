@@ -5,22 +5,23 @@
 <h1 align="center">BIT tamagotchi</h1>
 
 <p align="center">
-  <b>Il tamagotchi per chitarristi: il tuo Bit sta bene solo se ti alleni con costanza.</b><br>
-  Progetto open source di PoliTeK su Waveshare ESP32-C6-Touch-LCD-1.69.
+  <b>Il tamagotchi per chitarristi: il tuo Bit sta bene solo se suoni con costanza.</b><br>
+  Progetto open source di PoliTeK su Waveshare ESP32-C6-Touch-AMOLED-1.32 (display rotondo).
 </p>
 
 <p align="center">
-  <a href="https://politek.github.io/BIT-tamagotchi/"><b>▶ Pagina interattiva e simulatore</b></a>
+  <a href="https://politek.github.io/BIT-tamagotchi/demo/"><b>▶ Provalo nel browser</b></a>
   ·
-  <a href="docs/ROADMAP.md">Roadmap</a>
+  <a href="https://politek.github.io/BIT-tamagotchi/flash/"><b>⚡ Carica il firmware</b></a>
+  ·
+  <a href="docs/FLASH.md">Istruzioni</a>
   ·
   <a href="CONTRIBUTING.md">Contribuire</a>
-  ·
-  <a href="docs/DESIGN_ASSETS.md">Guida per il designer</a>
 </p>
 
 <p align="center">
   <a href="https://github.com/PoliTeK/BIT-tamagotchi/actions/workflows/build.yml"><img src="https://github.com/PoliTeK/BIT-tamagotchi/actions/workflows/build.yml/badge.svg" alt="Build"></a>
+  <a href="https://github.com/PoliTeK/BIT-tamagotchi/releases"><img src="https://img.shields.io/github/v/release/PoliTeK/BIT-tamagotchi?include_prereleases&label=versione" alt="Ultima versione"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/codice-GPL--3.0-blue" alt="Licenza codice GPL-3.0"></a>
   <a href="assets/LICENSE.md"><img src="https://img.shields.io/badge/asset-CC%20BY--SA%204.0-lightgrey" alt="Licenza asset CC BY-SA 4.0"></a>
 </p>
@@ -29,136 +30,142 @@
 
 ## Cos'è
 
-BIT è un piccolo dispositivo da tenere vicino alla chitarra. Dentro vive il **Bit**, una creatura che ti accompagna e che sta bene solo se suoni:
+BIT è un piccolo dispositivo da tenere vicino alla chitarra. Dentro vive il **Bit**, una creatura che sta bene
+solo se ti alleni: il microfono ascolta cosa suoni e ogni minuto suonato e intonato vale punti.
 
-- **Training**: il microfono ascolta cosa suoni e confronta ogni nota con quella dell'esercizio. Una sessione vale se dura almeno **30 minuti** al giorno (si sommano, come un contapassi) con almeno il **70%** di note intonate. Il Bit balla quando suoni bene e si tura le orecchie quando stoni.
-- **Salute**: fino a 2 giorni senza allenamento il Bit sta bene, poi è stanco, dopo 4 giorni sta male, dopo 6 muore e perde i punti.
-- **Punti**: allenandosi si guadagnano punti per comprare accessori al Bit.
-- **Accordatore**: riconosce la corda e indica se tirarla o allentarla. Preset Standard, Drop D e Half-Step Down.
-- **Musica & Bluetooth**: componi una melodia su una griglia, salvala e scambiala con un altro Bit vicino.
-- **Personalizzazione**: al primo avvio scegli colore, bocca, occhi e due accessori del tuo Bit.
+Questa è la **demo v0.1.0**. Contiene:
 
-La descrizione completa è in [docs/SPECIFICHE.md](docs/SPECIFICHE.md), insieme alle domande ancora aperte.
+- **Primo avvio**: tre pop-up di presentazione e la creazione del Bit (colore, occhi, bocca e colore dell'interfaccia).
+- **Pratica**: sessione libera o a tempo con il metronomo (40–208 BPM, 2/4, 3/4, 4/4, 6/8). Un minuto vale se suoni
+  per almeno un quarto del tempo e almeno il 60% delle note è intonato: 10 punti, 20 a tempo. A fine sessione c'è un riepilogo.
+- **Obiettivo e salute**: l'obiettivo del giorno sono 30 minuti validi di fila. Senza obiettivo il Bit si stanca dopo 2 giorni,
+  si ammala dopo 4 e muore dopo 6; raggiungendolo guarisce. Da morto si riporta in vita perdendo i punti e metà dei livelli.
+- **Accorda**: accordatore per chitarra in accordatura standard, con La a 440, 432 o 430 Hz. Il Bit è felice se sei intonato.
+- **Livelli**: i punti accumulati fanno salire di livello (fino al 99) lungo un percorso animato.
+- **Negozio e Cosmetici**: accessori da comprare con i punti (alcuni si sbloccano con i livelli) e da far indossare al Bit.
+- **Impostazioni** (swipe dall'alto): luce, suono, batteria, spegnimento e reset.
+- **Tutto salvato**: lo stato resta dopo lo spegnimento e il tempo continua a contare.
 
-👉 **Prova il simulatore** nella [pagina interattiva](https://politek.github.io/BIT-tamagotchi/): primo avvio, personalizzazione, ciclo di salute e un accordatore che funziona davvero con il microfono del computer.
+Le regole complete sono in [docs/SPECIFICHE.md](docs/SPECIFICHE.md).
+
+> **Modalità demo** (attiva di default): un giorno dura 5 minuti e un minuto di pratica 6 secondi, così si vede tutto
+> in poco tempo. Un doppio clic su BOOT fa passare subito al giorno dopo. Si disattiva in `idf.py menuconfig` → *BIT - gioco*.
+
+## Provalo senza il device
+
+Il **[simulatore](https://politek.github.io/BIT-tamagotchi/demo/)** esegue nel browser lo stesso codice del firmware,
+compilato in WebAssembly: stesse schermate, stesse regole, stesso riconoscimento delle note. Per l'accordatore e la pratica
+puoi usare il microfono del computer o una corda simulata. Dettagli e build in locale: [docs/SIMULATORE.md](docs/SIMULATORE.md).
+
+## Caricalo sul device
+
+Serve la scheda **[Waveshare ESP32-C6-Touch-AMOLED-1.32](https://www.waveshare.com/product/esp32-c6-touch-amoled-1.32.htm)**
+e un cavo USB-C dati.
+
+- **Dal browser** (Chrome o Edge): apri la **[pagina del flasher](https://politek.github.io/BIT-tamagotchi/flash/)**,
+  premi *Collega e installa* e scegli la porta della scheda. Nessuna installazione, nessun driver.
+- **Da terminale**: scarica `bit-tamagotchi-completo.bin` dalle [Release](https://github.com/PoliTeK/BIT-tamagotchi/releases) e
+  `python -m esptool --chip esp32c6 write_flash 0x0 bit-tamagotchi-completo.bin`
+- **Dai sorgenti** con ESP-IDF 5.5: `idf.py set-target esp32c6 && idf.py build && idf.py -p COMx flash monitor`
+
+Tutti i passaggi e la soluzione ai problemi più comuni: **[docs/FLASH.md](docs/FLASH.md)**.
+
+### Comandi
+
+| | |
+|---|---|
+| Tocco | pulsanti disegnati sullo schermo; tocca il Bit per farlo saltare |
+| Swipe a destra | indietro |
+| Swipe dall'alto in basso | impostazioni |
+| PWR clic | schermo acceso/spento (si spegne da solo dopo 3 minuti senza tocchi) |
+| PWR tenuto 5 s | spegnimento, salvando tutto |
+| BOOT doppio clic | giorno dopo (solo modalità demo) |
+| BOOT tenuto premuto | pagine dei test hardware, e ritorno (per sviluppatori) |
 
 ## Hardware
-
-Scheda: **[Waveshare ESP32-C6-Touch-LCD-1.69](https://www.waveshare.com/wiki/ESP32-C6-Touch-LCD-1.69)**
 
 | | |
 |---|---|
 | Microcontrollore | ESP32-C6, RISC-V 160 MHz, 512 KB SRAM, 16 MB flash, Bluetooth LE 5 |
-| Display | ST7789V2 1,69" 240×280, touch CST816T |
-| Audio | codec ES8311, microfono, amplificatore 3 W |
-| Altro | RTC PCF85063, IMU QMI8658, caricatore LiPo, tasto laterale programmabile |
+| Display | AMOLED rotondo 1,32" 466×466 (CO5300 su QSPI), touch CST820 |
+| Audio | codec ES8311, microfono, amplificatore e speaker |
+| Altro | caricatore LiPo, tasti PWR e BOOT. **Niente RTC**: il firmware usa un orologio virtuale |
 
-Per un prototipo completo servono anche uno **speaker** e una **batteria LiPo** (connettori MX1.25), e prima o poi un **ingresso per la chitarra** migliore del microfono. Tutti i dettagli sono in [docs/HARDWARE.md](docs/HARDWARE.md).
+Pinout e dettagli in [docs/HARDWARE.md](docs/HARDWARE.md). Il firmware supporta ancora la prima scheda usata,
+la ESP32-C6-Touch-LCD-1.69 (240×280), con il primo prototipo dell'interfaccia: vedi `sdkconfig.defaults.lcd169`.
 
-## Setup (Windows + VS Code)
+## Sviluppo
 
-1. **ESP-IDF v5.5.x**: installarlo con [ESP-IDF Installation Manager](https://dl.espressif.com/dl/esp-idf/) (offline installer per Windows) in un percorso senza spazi, per esempio `C:\esp`.
-2. **Estensione VS Code**: installare *ESP-IDF* di Espressif. Se non trova l'installazione da sola: `Ctrl+Shift+P` → *ESP-IDF: Configure ESP-IDF Extension*.
-3. **Scheda**: collegarla via USB-C. Compare come porta `COMx`, senza bisogno di driver. Se la scrittura del firmware fallisce: tenere premuto BOOT, premere RST, poi rilasciare BOOT.
-4. Aprire questa cartella in VS Code, poi:
-   - `ESP-IDF: Set Espressif Device Target` → `esp32c6`
-   - `ESP-IDF: Select Port to Use` → la porta COM della scheda
-   - `ESP-IDF: Build, Flash and Monitor`
+- **Firmware**: ESP-IDF 5.5, LVGL 9.3. Setup in [docs/FLASH.md](docs/FLASH.md#c-compilando-i-sorgenti).
+- **Test sul PC** delle regole del gioco:
+  `cmake -S test/host -B build-host && cmake --build build-host && ctest --test-dir build-host`
+- **Simulatore**: `emcmake cmake -S sim -B build-sim && cmake --build build-sim` ([docs/SIMULATORE.md](docs/SIMULATORE.md)).
+- **Grafiche**: le schermate nascono dalle tavole del designer (`assets/*.svg`) con `tools/estrai_interfacce.py`
+  (servono Pillow ed Edge), che scrive `assets/round/` e `main/round_layout.h`. Durante la build `tools/png_to_lvgl.py`
+  converte i PNG in C. Guida per il designer: [docs/DESIGN_ASSETS.md](docs/DESIGN_ASSETS.md).
+- **CI** (`.github/workflows/build.yml`): a ogni push compila firmware e simulatore e lancia i test; su `main` pubblica il sito
+  (pagina, simulatore e flasher); su un tag `v*` crea la Release con il firmware.
 
-Da *ESP-IDF Terminal* si può fare lo stesso con `idf.py set-target esp32c6`, `idf.py build` e `idf.py -p COMx flash monitor`. Per uscire dal monitor: `Ctrl+]`.
-
-Su Linux e macOS valgono gli stessi comandi `idf.py`, dopo aver installato ESP-IDF seguendo la [guida ufficiale](https://docs.espressif.com/projects/esp-idf/en/v5.5/esp32c6/get-started/).
-
-Al primo build ESP-IDF scarica LVGL e gli altri componenti dichiarati in `components/bsp/idf_component.yml` da [components.espressif.com](https://components.espressif.com). Se compare *Cannot establish a connection to the component registry* e internet funziona, il problema è il DNS del router: impostare sul PC un DNS pubblico (per esempio `1.1.1.1` o `8.8.8.8`) e riprovare.
-
-> Dopo aver aggiornato il repo da una versione precedente, cancellare il file `sdkconfig` (viene rigenerato da `sdkconfig.defaults`), altrimenti partizioni e font di LVGL restano quelli vecchi.
-
-### Caricare la demo senza compilare
-
-Ogni build della CI produce i binari come *artifact* di GitHub Actions. Il file `bit-tamagotchi-completo.bin` è un'immagine unica da scrivere all'indirizzo `0x0`:
-
-- dal browser, con [ESP Tool](https://espressif.github.io/esptool-js/) (Chrome o Edge): *Connect*, indirizzo `0x0`, *Program*;
-- da terminale: `python -m esptool --chip esp32c6 write_flash 0x0 bit-tamagotchi-completo.bin`.
-
-## Demo F0
-
-La demo attuale serve a verificare la scheda e a dare al designer un riferimento sul display vero. Sette pagine da scorrere:
-
-| Pagina | Cosa mostra |
-|---|---|
-| BIT | il Bit animato e la versione del firmware |
-| 1 Griglia e angoli | quadretti da 20 px, area sicura e archi di raggio 30/40/50 px: quello che segue il bordo dà il raggio degli angoli |
-| 2 Colori | la palette di partenza e due sfumature per vedere il banding a 16 bit |
-| 3 Dimensioni del Bit | il Bit a 1×, 2× e 3× (tocca per cambiare) |
-| 4 Touch | coordinate del tocco, reali e logiche |
-| 5 Testi | font provvisori da 12 a 28 px |
-| 6 Sistema | batteria, RAM, tempo di accensione, luminosità |
-
-Tasti: **PWR** clic = Sistema, doppio clic = Home, tenuto 2 secondi = spegnimento (solo a batteria); **BOOT** clic = pagina successiva.
-
-## Animazioni
-
-Le animazioni stanno in `assets/` e si convertiscono in un header C con i frame in RGB565 (servono `ffmpeg` e `ffprobe` nel PATH):
-
-```
-python tools/mp4_to_frames.py assets/BIT_arancione.mp4            # -> main/bit_frames.h
-python tools/mp4_to_frames.py assets/BIT_arancione.mp4 --preview preview.png
-```
-
-Questo script serve solo per il primo test. Nella fase F1 verrà sostituito da una pipeline che legge i PNG consegnati dal designer (formato nella [guida per il designer](docs/DESIGN_ASSETS.md)).
-
-I template per il designer (palette, maschera dello schermo, tela del Bit, esempi di consegna) si rigenerano con `python tools/genera_template.py` (serve Pillow).
-
-## Struttura
+### Struttura
 
 ```
 main/
-  main.c            avvio: inizializza la scheda e crea l'interfaccia
-  demo_ui.c         demo F0: le sette pagine
-  bit_frames.h      file generato, non va modificato a mano
-components/bsp/     tutto ciò che dipende dalla scheda: display, touch, LVGL, tasti, batteria
-  include/board_pins.h  pinout, preso dalla demo ufficiale Waveshare
-partitions.csv      app da 6 MB e 8 MB per i dati
-tools/              script lato PC
-assets/             grafica e animazioni (licenza CC BY-SA 4.0)
-  templates/        template per il designer
-docs/
-  index.html        pagina interattiva (GitHub Pages)
-  SPECIFICHE.md     specifiche funzionali e domande aperte
-  ROADMAP.md        fasi di sviluppo del firmware
-  HARDWARE.md       scheda, componenti mancanti, ingresso chitarra
-  DESIGN_ASSETS.md  guida per il designer: come lavorare, file da consegnare, regole
+  main.c              avvio: scheda, audio, interfaccia
+  round_ui.c          interfaccia del display rotondo: schermate, carosello, sessioni, accordatore, negozio
+  bit_view.c          il Bit: corpo ricolorato, occhi, bocca, accessorio, espressioni
+  bit_game.c          stato del Bit in memoria: giorni, salvataggi, modalità demo
+  ui_font.c           font del designer (Pixel Operator, 8-bit Arcade) con tiny_ttf
+  round_layout.h      posizioni e zone di tocco, generato da tools/estrai_interfacce.py
+  demo_ui.c           pagine dei test hardware
+  proto_ui.c          primo prototipo, per la scheda LCD 1.69 (legacy)
+components/
+  bsp/                display, touch, LVGL, tasti, batteria, spegnimento, colore dell'interfaccia
+  bit_core/           regole del gioco (C puro) e salvataggio in NVS con orologio virtuale
+  pitch/              rilevamento della nota (YIN in aritmetica intera), C puro
+  audio/              microfono, analisi del suono e suoni (ES8311)
+sim/                  simulatore web (WebAssembly)
+test/host/            test sul PC delle regole del gioco
+tools/                script lato PC: estrazione delle tavole e conversione delle immagini
+assets/               tavole del designer, schermate generate, font (licenza CC BY-SA 4.0, con eccezioni)
+docs/                 documentazione e sito (GitHub Pages)
+  FLASH.md            caricare il firmware
+  SIMULATORE.md       simulatore web
+  SPECIFICHE.md       specifiche e regole del gioco
+  ROADMAP.md          fasi di sviluppo e stato
+  HARDWARE.md         scheda, pinout, cosa manca
+  DESIGN_ASSETS.md    guida per il designer
+partitions.csv        app da 10 MB, 5 MB per i dati
 ```
 
 ## Roadmap
 
 | Fase | Contenuto | Stato |
 |---|---|---|
-| F0 | Fondamenta: display, touch, tasti, LVGL, CI | demo pronta, da provare sulla scheda |
-| F1 | Pipeline degli asset e Bit a livelli | da fare |
-| F2 | Avvio, Home e navigazione a swipe | da fare |
-| F3 | Onboarding e salvataggio | da fare |
-| F4 | Orologio e salute del Bit | da fare |
-| F5 | Accordatore | da fare |
-| F6 | Training | da fare |
+| F0–F2 | Fondamenta, pipeline delle grafiche, avvio e navigazione | ✅ |
+| F3 | Primo avvio e salvataggio | ✅ |
+| F4 | Tempo e salute | ✅ (grafiche della salute in arrivo) |
+| F5 | Accordatore | ✅ (prove con chitarre elettriche in corso) |
+| F6 | Pratica, punti, livelli, negozio | ✅ prima versione |
 | F7 | Compositore di melodie | da fare |
 | F8 | Scambio via Bluetooth | da fare |
 | F9 | Rifinitura e v1.0 | da fare |
 
-Dettagli e checklist in [docs/ROADMAP.md](docs/ROADMAP.md).
+Dettagli in [docs/ROADMAP.md](docs/ROADMAP.md) e novità in [CHANGELOG.md](CHANGELOG.md).
 
 ## Contribuire
 
 Servono tre tipi di persone:
 
-- **Sviluppatori** (C, ESP-IDF, LVGL, DSP audio, BLE): leggi [CONTRIBUTING.md](CONTRIBUTING.md). La logica pura si sviluppa e si testa anche senza la scheda.
+- **Sviluppatori** (C, ESP-IDF, LVGL, DSP audio, BLE): leggi [CONTRIBUTING.md](CONTRIBUTING.md).
+  La logica pura e l'interfaccia si sviluppano e si provano anche senza la scheda, con i test sul PC e il simulatore.
 - **Designer** di pixel art, interfaccia e suoni: parti dalla [guida per il designer](docs/DESIGN_ASSETS.md).
-- **Chitarristi tester**: prova accordatore e allenamento e apri una issue con quello che hai notato.
+- **Chitarristi tester**: prova accordatore e pratica e apri una issue con quello che hai notato.
 
 Partecipando accetti il [Codice di condotta](CODE_OF_CONDUCT.md).
 
 ## Licenze
 
-- **Codice** (firmware, script, pagina web): [GPL-3.0](LICENSE).
+- **Codice** (firmware, simulatore, script, sito): [GPL-3.0](LICENSE).
 - **Asset** (grafica, animazioni, suoni): [CC BY-SA 4.0](assets/LICENSE.md).
-- Il **logo Politek** è un marchio di PoliTeK ed è escluso da entrambe le licenze.
+- **Font**: Pixel Operator è CC0; 8-bit Arcade ha la licenza del suo autore (uso libero, non modificabile). Vedi [assets/LICENSE.md](assets/LICENSE.md).
+- Il **logo PoliTeK** è un marchio di PoliTeK ed è escluso da tutte le licenze.

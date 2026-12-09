@@ -1,0 +1,28 @@
+menu "BIT - gioco"
+
+    config BIT_GOAL_MINUTES
+        int "Obiettivo del giorno (minuti di pratica validi di fila)"
+        default 30
+        range 1 240
+
+    config BIT_DEMO_TIME
+        bool "Modalità demo: tempo accelerato"
+        default y
+        help
+            Un giorno virtuale dura BIT_DEMO_DAY_S secondi invece di 24 ore e un minuto di pratica dura
+            BIT_DEMO_MINUTE_S secondi; un doppio clic su BOOT fa passare subito un giorno.
+            Serve a mostrare dal vivo punti, livelli e il Bit stanco, malato o morto.
+
+    config BIT_DEMO_DAY_S
+        int "Durata di un giorno in modalità demo (secondi)"
+        depends on BIT_DEMO_TIME
+        default 300
+        range 10 86400
+
+    config BIT_DEMO_MINUTE_S
+        int "Durata di un minuto di pratica in modalità demo (secondi)"
+        depends on BIT_DEMO_TIME
+        default 6
+        range 2 60
+
+endmenu

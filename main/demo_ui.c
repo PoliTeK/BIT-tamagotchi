@@ -13,7 +13,6 @@
 
 #include "bsp.h"
 #include "board_pins.h"
-#include "bit_frames.h"
 #include "demo_ui.h"
 
 #define COL_BG      0x0B0B10
@@ -32,13 +31,13 @@ static const char *const PAGE_TITLES[PAGE_COUNT] = {
 };
 
 // Palette di partenza proposta al designer (Sweetie 16 di GrafxKid) più l'arancione del Bit.
-// Gli stessi colori sono in assets/templates/bit_palette.gpl.
 static const uint32_t PALETTE[] = {
     0x1A1C2C, 0x5D275D, 0xB13E53, 0xEF7D57, 0xFFCD75, 0xA7F070, 0x38B764, 0x257179,
     0x29366F, 0x3B5DC9, 0x41A6F6, 0x73EFF7, 0xF4F4F4, 0x94B0C2, 0x566C86, 0x333C57,
     0xFF6700,
 };
 
+static lv_obj_t *s_scr;
 static lv_obj_t *s_tileview;
 static lv_obj_t *s_dots[PAGE_COUNT];
 
@@ -53,6 +52,34 @@ static lv_obj_t *label_create(lv_obj_t *parent, const lv_font_t *font, uint32_t 
 }
 
 /* ---------- Bit animato ---------- */
+
+// Il Bit disegnato a blocchi da 4 pixel (16x16 blocchi = 64x64 px) che saltella di un blocco:
+// basta per provare le scale 1x, 2x e 3x sul display. Il Bit vero dell'interfaccia è in bit_view.c.
+#define BIT_W     64
+#define BIT_H     64
+#define BIT_BLOCK 4
+#define BIT_FRAMES 4
+#define BIT_FPS   4
+#define BIT_COLOR 0xFF6700
+
+static const char *const BIT_MAP[BIT_H / BIT_BLOCK] = {
+    "................",
+    "................",
+    "................",
+    "....##..........",
+    "....######......",
+    "....########....",
+    "....########....",
+    "....####o#o#....",
+    "....####o#o#....",
+    "....########....",
+    ".....####o##....",
+    ".....#######....",
+    "......#####.....",
+    "................",
+    "................",
+    "................",
+};
 
 // RGB565A8: prima 64x64 colori a 16 bit, poi 64x64 byte di trasparenza.
 static uint16_t s_bit_buf[BIT_W * BIT_H * 3 / 2];
@@ -71,17 +98,19 @@ static lv_obj_t *s_bit_imgs[2];
 static int s_bit_frame;
 static int s_bit_scale = 2;
 
+// Fotogrammi 1 e 2: il Bit è un blocco più in alto
 static void bit_load_frame(int frame)
 {
-    const uint16_t *src = bit_frames[frame];
+    const int lift = (frame == 1 || frame == 2) ? 1 : 0;
+    const uint16_t body = lv_color_to_u16(lv_color_hex(BIT_COLOR));
     uint8_t *alpha = (uint8_t *)&s_bit_buf[BIT_W * BIT_H];
-    for (int i = 0; i < BIT_W * BIT_H; i++) {
-        // I frame sono già con i byte scambiati per l'SPI; LVGL li vuole nell'ordine naturale.
-        const uint16_t c = (uint16_t)((src[i] >> 8) | (src[i] << 8));
-        s_bit_buf[i] = c;
-        // Lo sfondo nero del video diventa trasparente.
-        const bool dark = ((c >> 11) & 0x1F) < 3 && ((c >> 5) & 0x3F) < 6 && (c & 0x1F) < 3;
-        alpha[i] = dark ? 0 : 255;
+    for (int y = 0; y < BIT_H; y++) {
+        const int row = y / BIT_BLOCK + lift;
+        for (int x = 0; x < BIT_W; x++) {
+            const char c = row < BIT_H / BIT_BLOCK ? BIT_MAP[row][x / BIT_BLOCK] : '.';
+            s_bit_buf[y * BIT_W + x] = c == '#' ? body : 0;
+            alpha[y * BIT_W + x] = c == '.' ? 0 : 255;
+        }
     }
 }
 
@@ -119,11 +148,26 @@ static lv_obj_t *page_create(int index)
     }
     lv_obj_t *tile = lv_tileview_add_tile(s_tileview, index, 0, dir);
     lv_obj_remove_flag(tile, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_t *page = tile;
+#if LCD_ROUND
+    // Sul display rotondo le pagine stanno in un riquadro 240x280 al centro, tutto dentro il cerchio
+    page = lv_obj_create(tile);
+    lv_obj_remove_style_all(page);
+    lv_obj_set_size(page, 240, 280);
+    lv_obj_center(page);
+    lv_obj_remove_flag(page, LV_OBJ_FLAG_SCROLLABLE);
+#endif
     if (PAGE_TITLES[index][0]) {
-        lv_obj_t *title = label_create(tile, &lv_font_montserrat_16, COL_TEXT, PAGE_TITLES[index]);
+        lv_obj_t *title = label_create(page, &lv_font_montserrat_16, COL_TEXT, PAGE_TITLES[index]);
         lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 14);
     }
-    return tile;
+    return page;
+}
+
+// La pagina occupa tutto lo schermo o solo il riquadro centrale: qui serve sempre lo schermo intero
+static lv_obj_t *page_screen(lv_obj_t *page)
+{
+    return LCD_ROUND ? lv_obj_get_parent(page) : page;
 }
 
 static void page_home(lv_obj_t *tile)
@@ -186,12 +230,24 @@ static void grid_draw_cb(lv_event_t *e)
     rect.border_color = lv_color_hex(COL_ACCENT);
     rect.border_width = 1;
     rect.border_opa = LV_OPA_COVER;
-    lv_area_t safe = {a.x1 + SAFE_MARGIN, a.y1 + SAFE_MARGIN, a.x2 - SAFE_MARGIN, a.y2 - SAFE_MARGIN};
-    lv_draw_rect(layer, &rect, &safe);
-
     lv_draw_arc_dsc_t arc;
     lv_draw_arc_dsc_init(&arc);
     arc.width = 2;
+#if LCD_ROUND
+    // Display rotondo: l'area sicura è un cerchio
+    arc.color = lv_color_hex(COL_ACCENT);
+    arc.width = 1;
+    arc.radius = LCD_H_RES / 2 - SAFE_MARGIN;
+    arc.center.x = (a.x1 + a.x2) / 2;
+    arc.center.y = (a.y1 + a.y2) / 2;
+    arc.start_angle = 0;
+    arc.end_angle = 360;
+    lv_draw_arc(layer, &arc);
+    return;
+#endif
+    lv_area_t safe = {a.x1 + SAFE_MARGIN, a.y1 + SAFE_MARGIN, a.x2 - SAFE_MARGIN, a.y2 - SAFE_MARGIN};
+    lv_draw_rect(layer, &rect, &safe);
+
     for (size_t i = 0; i < sizeof(CORNER_ARCS) / sizeof(CORNER_ARCS[0]); i++) {
         const int r = CORNER_ARCS[i].radius;
         arc.radius = r;
@@ -217,7 +273,7 @@ static void grid_draw_cb(lv_event_t *e)
 
 static void page_grid(lv_obj_t *tile)
 {
-    lv_obj_t *canvas = lv_obj_create(tile);
+    lv_obj_t *canvas = lv_obj_create(page_screen(tile));
     lv_obj_remove_style_all(canvas);
     lv_obj_set_size(canvas, LCD_H_RES, LCD_V_RES);
     lv_obj_remove_flag(canvas, LV_OBJ_FLAG_CLICKABLE);
@@ -237,6 +293,9 @@ static void page_grid(lv_obj_t *tile)
     lv_obj_remove_flag(legend, LV_OBJ_FLAG_CLICKABLE);
     label_create(legend, &lv_font_montserrat_12, COL_TEXT, "quadretti: 20 px = 10 px logici");
     label_create(legend, &lv_font_montserrat_12, COL_ACCENT, "area sicura: margine 20 px");
+    if (LCD_ROUND) {
+        return;
+    }
     for (size_t i = 0; i < sizeof(CORNER_ARCS) / sizeof(CORNER_ARCS[0]); i++) {
         char text[40];
         snprintf(text, sizeof(text), "angolo raggio %d px", CORNER_ARCS[i].radius);
@@ -328,7 +387,7 @@ static void page_touch(lv_obj_t *tile)
     lv_obj_t *hint = label_create(tile, &lv_font_montserrat_12, COL_MUTED, "prova anche vicino ai bordi");
     lv_obj_align(hint, LV_ALIGN_BOTTOM_MID, 0, -30);
 
-    s_touch_marker = lv_obj_create(tile);
+    s_touch_marker = lv_obj_create(page_screen(tile));
     lv_obj_remove_style_all(s_touch_marker);
     lv_obj_set_size(s_touch_marker, 20, 20);
     lv_obj_set_style_radius(s_touch_marker, LV_RADIUS_CIRCLE, 0);
@@ -337,8 +396,8 @@ static void page_touch(lv_obj_t *tile)
     lv_obj_add_flag(s_touch_marker, LV_OBJ_FLAG_HIDDEN | LV_OBJ_FLAG_FLOATING);
     lv_obj_remove_flag(s_touch_marker, LV_OBJ_FLAG_CLICKABLE);
 
-    lv_obj_add_event_cb(tile, touch_cb, LV_EVENT_PRESSED, NULL);
-    lv_obj_add_event_cb(tile, touch_cb, LV_EVENT_PRESSING, NULL);
+    lv_obj_add_event_cb(page_screen(tile), touch_cb, LV_EVENT_PRESSED, NULL);
+    lv_obj_add_event_cb(page_screen(tile), touch_cb, LV_EVENT_PRESSING, NULL);
 }
 
 static void page_text(lv_obj_t *tile)
@@ -360,7 +419,7 @@ static void page_text(lv_obj_t *tile)
         y += lv_font_get_line_height(samples[i].font) + 10;
     }
     lv_obj_t *note = label_create(tile, &lv_font_montserrat_12, COL_MUTED,
-                                  "font provvisori, senza accenti:\nquelli definitivi li disegna il designer");
+                                  "font LVGL di sistema (senza accenti)");
     lv_obj_align(note, LV_ALIGN_BOTTOM_MID, 0, -28);
 }
 
@@ -413,7 +472,7 @@ static void page_system(lv_obj_t *tile)
 
     lv_obj_t *keys = label_create(tile, &lv_font_montserrat_12, COL_MUTED,
                                   "PWR: clic = Sistema, 2 clic = Home\n"
-                                  "PWR tenuto 2 s = spegni (a batteria)\n"
+                                  "PWR tenuto 5 s = spegni (a batteria)\n"
                                   "BOOT: clic = pagina successiva");
     lv_obj_set_style_text_line_space(keys, 3, 0);
     lv_obj_align(keys, LV_ALIGN_BOTTOM_MID, 0, -30);
@@ -443,7 +502,7 @@ static void tile_changed_cb(lv_event_t *e)
 
 static void dots_create(void)
 {
-    lv_obj_t *row = lv_obj_create(lv_layer_top());
+    lv_obj_t *row = lv_obj_create(s_scr);
     lv_obj_remove_style_all(row);
     lv_obj_set_size(row, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
     lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
@@ -502,9 +561,15 @@ void demo_ui_on_button(bsp_button_t button, bsp_button_event_t event, void *ctx)
     bsp_unlock();
 }
 
+void demo_ui_show(void)
+{
+    lv_screen_load(s_scr);
+}
+
 void demo_ui_create(void)
 {
-    lv_obj_t *scr = lv_screen_active();
+    s_scr = lv_obj_create(NULL);
+    lv_obj_t *scr = s_scr;
     lv_obj_set_style_bg_color(scr, lv_color_hex(COL_BG), 0);
 
     s_tileview = lv_tileview_create(scr);

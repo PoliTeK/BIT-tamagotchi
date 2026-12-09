@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIT - carica il firmware</title>
+<meta name="description" content="Carica il firmware di BIT sulla scheda Waveshare ESP32-C6-Touch-AMOLED-1.32 direttamente dal browser.">
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<style>
+  esp-web-install-button { display: inline-block; margin: 8px 0; }
+  esp-web-install-button button[slot] { font: 22px var(--pixel); }
+  #version { font-family: ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="../">BIT</a>
+    <a href="../demo/">Simulatore</a>
+    <a class="here" href="./">Carica il firmware</a>
+    <a href="https://github.com/PoliTeK/BIT-tamagotchi">GitHub</a>
+  </nav>
+
+  <h1>Carica il firmware</h1>
+  <p class="lead">Installa l'ultima versione di BIT sulla scheda
+    <a href="https://www.waveshare.com/product/esp32-c6-touch-amoled-1.32.htm">Waveshare ESP32-C6-Touch-AMOLED-1.32</a>
+    direttamente da qui, senza installare niente.</p>
+
+  <div class="box">
+    <h3>Installa</h3>
+    <p>Versione: <span id="version" class="muted">&hellip;</span></p>
+    <esp-web-install-button manifest="manifest.json">
+      <button slot="activate" class="btn primary">Collega e installa</button>
+      <span slot="unsupported">Il tuo browser non può parlare con la porta USB. Usa <b>Chrome</b> o <b>Edge</b> su computer
+        (non funziona su Firefox, Safari e sui telefoni).</span>
+      <span slot="not-allowed">Questa pagina deve essere aperta in HTTPS.</span>
+    </esp-web-install-button>
+  </div>
+
+  <h2>Passo per passo</h2>
+  <ol class="steps">
+    <li>Apri questa pagina con <b>Chrome</b> o <b>Edge</b> su un computer (Windows, macOS o Linux).</li>
+    <li>Collega la scheda con un cavo <b>USB-C dati</b>. Alcuni cavi caricano soltanto: se la scheda non compare, prova un altro cavo.
+      Non servono driver: l'ESP32-C6 ha la USB integrata.</li>
+    <li>Premi <b>Collega e installa</b> e scegli la porta della scheda
+      (di solito <i>USB JTAG/serial debug unit</i>, su Windows <code>COMx</code>).</li>
+    <li>Scegli <b>Installa BIT</b>. Se ti chiede di cancellare il dispositivo:
+      <ul>
+        <li><b>sì</b> la prima volta, o se il Bit si comporta in modo strano dopo un aggiornamento;</li>
+        <li><b>no</b> per aggiornare tenendo il tuo Bit, i punti e le impostazioni.</li>
+      </ul>
+    </li>
+    <li>Aspetta la fine (circa un minuto: il firmware pesa qualche MB per via delle grafiche). La scheda si riavvia da sola
+      e mostra il logo.</li>
+  </ol>
+
+  <h2>Se qualcosa non va</h2>
+  <div class="box warn">
+    <ul>
+      <li><b>La scheda non compare nell'elenco</b>: cambia cavo o porta USB; chiudi altri programmi che usano la porta
+        (monitor seriale di VS Code, Arduino IDE, un'altra scheda del browser).</li>
+      <li><b>Connessione non riuscita o si blocca a "Preparing"</b>: metti la scheda in modalità download.
+        Scollega il cavo, tieni premuto <b>BOOT</b>, ricollega il cavo e solo dopo rilascia BOOT; poi riprova.
+        A fine installazione scollega e ricollega il cavo per avviarla.</li>
+      <li><b>Schermo nero dopo l'installazione</b>: premi una volta PWR (lo schermo si accende e si spegne con un clic).
+        Se resta nero, reinstalla scegliendo di cancellare il dispositivo.</li>
+    </ul>
+  </div>
+
+  <h2>Altri modi</h2>
+  <p>Da terminale, con <a href="https://docs.espressif.com/projects/esptool/">esptool</a> e il file
+    <a href="firmware/bit-tamagotchi-completo.bin"><code>bit-tamagotchi-completo.bin</code></a>
+    (lo stesso di questa pagina, anche nelle <a href="https://github.com/PoliTeK/BIT-tamagotchi/releases">Release</a>):</p>
+  <p><code>python -m esptool --chip esp32c6 write_flash 0x0 bit-tamagotchi-completo.bin</code></p>
+  <p>Oppure compila dai sorgenti con ESP-IDF: tutte le istruzioni sono in
+    <a href="https://github.com/PoliTeK/BIT-tamagotchi/blob/main/docs/FLASH.md">docs/FLASH.md</a>.</p>
+
+  <footer>
+    Il flasher usa <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a>.
+    &middot; <a href="https://github.com/PoliTeK/BIT-tamagotchi">Codice sorgente</a>
+  </footer>
+</div>
+<script>
+  fetch("manifest.json").then((r) => r.json()).then((m) => {
+    document.getElementById("version").textContent = m.version;
+  }).catch(() => {
+    document.getElementById("version").textContent = "non disponibile";
+  });
+</script>
+</body>
+</html>

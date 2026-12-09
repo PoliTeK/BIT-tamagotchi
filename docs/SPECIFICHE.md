@@ -1,7 +1,48 @@
 # Specifiche funzionali
 
 Questo documento riprende le specifiche scritte dall'ideatore del progetto, riordinate per sezione.
-In fondo ci sono le **domande aperte**: finché non hanno risposta, il firmware usa le proposte indicate.
+Le **regole in vigore** sono quelle della sezione qui sotto (decise a novembre 2026 con l'ideatore e il
+designer): dove il resto del documento dice altro, valgono queste.
+
+## Regole in vigore (demo, novembre 2026)
+
+**Pratica**
+- Un minuto vale se si è suonato per almeno il 25% del minuto e almeno il 60% delle note riconosciute
+  è intonato (entro ±20 cents dalla nota della scala più vicina). Con il metronomo basta suonare intonati.
+- Punti per minuto valido: 10 in modalità libera, 20 a tempo. Nessun massimo giornaliero.
+- Il contatore nelle sessioni mostra il saldo totale. Uscendo dalla sessione c'è un riepilogo
+  (durata, minuti validi, note intonate, punti, obiettivo, livello).
+- Metronomo: BPM da 40 a 208 e metrica 2/4, 3/4, 4/4, 6/8, scelti in una pagina prima della sessione
+  (provvisoria, in attesa delle grafiche).
+
+**Salute**
+- Obiettivo: 30 minuti validi *di fila* in una sessione (impostabile da menuconfig).
+- Stanco dopo 2 giorni senza obiettivo, malato dopo 4 (si muove più lentamente), morto dopo 6 (grigio e fermo).
+  Raggiungendo l'obiettivo stanco e malato guariscono subito. Il viso resta quello scelto: le espressioni
+  (tavole 25, 26, 36) compaiono solo nell'accordatore. Grafiche dedicate alla salute in arrivo.
+- Da morto si riporta in vita toccandolo: si perdono tutti i punti e metà dei livelli raggiunti.
+- Il tempo continua a contare anche da "spento" (deep sleep a batteria); in modalità demo un giorno dura 5 minuti.
+
+**Negozio e Cosmetici**
+- Si comprano accessori da mettere sul Bit, uno indossato alla volta (quinta fila di frecce dei Cosmetici).
+- Accessori: occhiali con le lenti rosse, fiocco rosa, squalo (50 punti, dalla tavola 38); canna, corona e
+  cresta punk (provvisori) si sbloccano ai livelli 10, 20 e 30. Bloccati o troppo cari restano grigi.
+- Un accessorio comprato sparisce dal negozio e compare nei Cosmetici.
+
+**Livelli**
+- Curva logaritmica: punti(L) = 20 · (1,13^L − 1); livello massimo 99. Il percorso mostra tre caselle per pagina
+  con i numeri scritti dal firmware e quanti punti mancano al livello successivo.
+
+**Accordatore**: il Bit è felice se intonato (tavola 26), arrabbiato se stonato (25), triste nel silenzio (36);
+accordatura standard, La di riferimento 440 / 432 / 430 Hz (si cambia toccando la scritta),
+corda rilevata mostrata sotto il Bit, lancetta gialla nel silenzio.
+
+**Tasti e schermo**: PWR clic = schermo spento/acceso, PWR tenuto 5 s = spegnimento salvando tutto;
+schermo spento dopo 3 minuti senza tocchi (tranne pratica e accordatore). Impostazioni con uno swipe
+dall'alto verso il basso. BOOT non ha funzioni per l'utente.
+
+**Testi**: 8-bit Arcade a 15 pt per titoli e pulsanti (con la grafica del pulsante OK), Pixel Operator a 8 pt
+per i testi comuni (le tavole sono a 300 dpi: 62 e 33 px). Creazione del Bit al primo avvio: prima costruzione.svg.
 
 ## 1. Accensione e identità visiva
 
@@ -110,9 +151,9 @@ Raggiungibili in qualsiasi momento con il **tasto dedicato** (il tasto laterale 
 6. **Always On**: si vede solo il Bit che dorme, con i colori sbiaditi.
 7. **Logo Politek**: lo fornisce il fondatore di PoliTeK, che guida il progetto.
 
-## Domande ancora aperte
+## Domande aperte di ottobre (superate dalle regole in vigore)
 
-Tra parentesi la proposta che il firmware userà finché non c'è una risposta.
+Tra parentesi la proposta di allora.
 
 1. Da dove vengono gli **esercizi** del training? Esiste una modalità libera?
    *(Proposta: esercizi preimpostati di scale e arpeggi, più le melodie composte dall'utente come brani guida. In modalità libera conta la stabilità dell'intonazione rispetto alla nota più vicina.)*

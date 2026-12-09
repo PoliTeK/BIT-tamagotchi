@@ -19,4 +19,13 @@ Chi crea una versione derivata del progetto deve rimuovere o sostituire il logo.
 ## Font e asset di terze parti
 
 Gli asset di terze parti (per esempio font con licenza SIL OFL) mantengono la loro licenza originale,
-indicata in un file `LICENSE` o `README` accanto al file.
+indicata in un file `LICENSE` o `README` accanto al file. **Non** rientrano nella CC BY-SA 4.0:
+
+| File | Autore | Licenza |
+|---|---|---|
+| `assets/fonts/PixelOperator.ttf` | Pixel Operator (Jayvee Enaguas) | CC0 1.0, vedi `assets/fonts/PixelOperator_LICENSE.txt` |
+| `assets/fonts/8-bit Arcade*.ttf` | daaams, [sweeep.fr](http://www.sweeep.fr) | licenza dell'autore, vedi `assets/fonts/8-bit Arcade.txt`: uso libero anche commerciale, **vietato modificare o vendere il font** |
+
+Il font 8-bit Arcade è distribuito e incluso nel firmware **così com'è, senza modifiche**. Le schermate
+che mostrano testo scritto con questo font sono coperte dalla CC BY-SA 4.0, ma il file del font no:
+chi crea una versione derivata può riusarlo solo alle condizioni del suo autore.

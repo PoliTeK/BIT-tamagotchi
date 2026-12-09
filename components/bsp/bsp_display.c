@@ -1,23 +1,17 @@
-// Display ST7789V2, touch CST816T, retroilluminazione e LVGL (tramite esp_lvgl_port).
+// Parte comune a tutte le schede: touch, LVGL (tramite esp_lvgl_port) e luminosità.
+// Il pannello vero e proprio è in bsp_panel_st7789.c o bsp_panel_co5300.c, scelto da menuconfig.
 
 #include "esp_check.h"
 #include "esp_log.h"
 #include "esp_lcd_panel_io.h"
-#include "esp_lcd_panel_vendor.h"
 #include "esp_lcd_panel_ops.h"
 #include "esp_lcd_touch_cst816s.h"
 #include "esp_lvgl_port.h"
 #include "driver/i2c_master.h"
-#include "driver/ledc.h"
 
 #include "bsp.h"
 #include "bsp_priv.h"
 #include "board_pins.h"
-
-#define DRAW_BUF_LINES  40              // buffer parziale: 240 x 40 x 2 byte = 19 KB, due buffer
-#define BL_LEDC_TIMER   LEDC_TIMER_0
-#define BL_LEDC_CHANNEL LEDC_CHANNEL_0
-#define BL_LEDC_RES     LEDC_TIMER_10_BIT
 
 static const char *TAG = "bsp_display";
 
@@ -27,27 +21,7 @@ static esp_lcd_panel_handle_t s_panel;
 static esp_lcd_touch_handle_t s_touch;
 static lv_display_t *s_disp;
 static uint8_t s_brightness;
-
-static esp_err_t backlight_init(void)
-{
-    const ledc_timer_config_t timer = {
-        .speed_mode = LEDC_LOW_SPEED_MODE,
-        .timer_num = BL_LEDC_TIMER,
-        .duty_resolution = BL_LEDC_RES,
-        .freq_hz = 5000,
-        .clk_cfg = LEDC_AUTO_CLK,
-    };
-    ESP_RETURN_ON_ERROR(ledc_timer_config(&timer), TAG, "timer LEDC");
-
-    const ledc_channel_config_t channel = {
-        .speed_mode = LEDC_LOW_SPEED_MODE,
-        .channel = BL_LEDC_CHANNEL,
-        .timer_sel = BL_LEDC_TIMER,
-        .gpio_num = LCD_PIN_BL,
-        .duty = 0,  // spento finché il display non è pronto
-    };
-    return ledc_channel_config(&channel);
-}
+static uint32_t s_accent;  // 0 = arancione originale
 
 void bsp_backlight_set(uint8_t percent)
 {
@@ -55,9 +29,18 @@ void bsp_backlight_set(uint8_t percent)
         percent = 100;
     }
     s_brightness = percent;
-    const uint32_t duty = percent * ((1 << BL_LEDC_RES) - 1) / 100;
-    ledc_set_duty(LEDC_LOW_SPEED_MODE, BL_LEDC_CHANNEL, duty);
-    ledc_update_duty(LEDC_LOW_SPEED_MODE, BL_LEDC_CHANNEL);
+    bsp_panel_set_brightness(percent);
+}
+
+void bsp_display_power(bool on)
+{
+    if (on) {
+        esp_lcd_panel_disp_on_off(s_panel, true);
+        bsp_panel_set_brightness(s_brightness);
+    } else {
+        bsp_panel_set_brightness(0);
+        esp_lcd_panel_disp_on_off(s_panel, false);
+    }
 }
 
 uint8_t bsp_backlight_get(void)
@@ -65,41 +48,35 @@ uint8_t bsp_backlight_get(void)
     return s_brightness;
 }
 
-static esp_err_t panel_init(void)
+// Prima di ogni invio al pannello: l'arancione dell'interfaccia diventa il colore scelto.
+// L'arancione delle grafiche (0xF48100) ha il blu a zero e il verde a circa metà del rosso, come le sue
+// sfumature verso il nero; il Bit (0xFF8921) e le macchie colorate dell'accordatore non lo sono.
+// Il buffer è ancora in RGB565 nativo (lo scambio dei byte lo fa esp_lvgl_port subito dopo).
+static void flush_start_cb(lv_event_t *e)
 {
-    const spi_bus_config_t bus = {
-        .sclk_io_num = LCD_PIN_SCLK,
-        .mosi_io_num = LCD_PIN_MOSI,
-        .miso_io_num = GPIO_NUM_NC,
-        .quadwp_io_num = GPIO_NUM_NC,
-        .quadhd_io_num = GPIO_NUM_NC,
-        .max_transfer_sz = LCD_H_RES * DRAW_BUF_LINES * sizeof(uint16_t),
-    };
-    ESP_RETURN_ON_ERROR(spi_bus_initialize(LCD_SPI_HOST, &bus, SPI_DMA_CH_AUTO), TAG, "bus SPI");
+    if (!s_accent) {
+        return;
+    }
+    const uint32_t nr = (s_accent >> 16) & 0xFF, ng = (s_accent >> 8) & 0xFF, nb = s_accent & 0xFF;
+    lv_display_t *disp = lv_event_get_current_target(e);
+    const lv_area_t *area = lv_event_get_param(e);
+    uint16_t *px = (uint16_t *)lv_display_get_buf_active(disp)->data;
+    const uint32_t n = lv_area_get_size(area);
+    for (uint32_t i = 0; i < n; i++) {
+        const uint32_t c = px[i];
+        const uint32_t r = c >> 11, g = (c >> 5) & 0x3F;
+        // verde (6 bit) tra 0,42 e 0,64 volte il doppio del rosso (5 bit), cioè g/r da 0,84 a 1,28
+        if ((c & 0x1F) || r < 2 || g * 100 < r * 84 || g * 100 > r * 128) {
+            continue;
+        }
+        const uint32_t a = r > 30 ? 30 : r;  // intensità rispetto all'arancione pieno (r = 30)
+        px[i] = (uint16_t)((((nr * a / 30) >> 3) << 11) | (((ng * a / 30) >> 2) << 5) | ((nb * a / 30) >> 3));
+    }
+}
 
-    const esp_lcd_panel_io_spi_config_t io_cfg = {
-        .cs_gpio_num = LCD_PIN_CS,
-        .dc_gpio_num = LCD_PIN_DC,
-        .spi_mode = 0,
-        .pclk_hz = LCD_PIXEL_CLK_HZ,
-        .trans_queue_depth = 10,
-        .lcd_cmd_bits = 8,
-        .lcd_param_bits = 8,
-    };
-    ESP_RETURN_ON_ERROR(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)LCD_SPI_HOST, &io_cfg, &s_lcd_io),
-                        TAG, "IO del pannello");
-
-    const esp_lcd_panel_dev_config_t panel_cfg = {
-        .reset_gpio_num = LCD_PIN_RST,
-        .rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB,
-        .bits_per_pixel = 16,
-    };
-    ESP_RETURN_ON_ERROR(esp_lcd_new_panel_st7789(s_lcd_io, &panel_cfg, &s_panel), TAG, "ST7789");
-    ESP_RETURN_ON_ERROR(esp_lcd_panel_reset(s_panel), TAG, "reset");
-    ESP_RETURN_ON_ERROR(esp_lcd_panel_init(s_panel), TAG, "init");
-    ESP_RETURN_ON_ERROR(esp_lcd_panel_invert_color(s_panel, true), TAG, "inversione");  // pannello IPS
-    ESP_RETURN_ON_ERROR(esp_lcd_panel_set_gap(s_panel, LCD_GAP_X, LCD_GAP_Y), TAG, "offset");
-    return esp_lcd_panel_disp_on_off(s_panel, true);
+void bsp_display_set_accent(uint32_t rgb)
+{
+    s_accent = rgb;
 }
 
 static esp_err_t touch_init(void)
@@ -124,6 +101,10 @@ static esp_err_t touch_init(void)
         .y_max = LCD_V_RES,
         .rst_gpio_num = TOUCH_PIN_RST,
         .int_gpio_num = TOUCH_PIN_INT,
+        .flags = {
+            .mirror_x = TOUCH_MIRROR_X,
+            .mirror_y = TOUCH_MIRROR_Y,
+        },
     };
     return esp_lcd_touch_new_i2c_cst816s(io, &tp_cfg, &s_touch);
 }
@@ -137,17 +118,19 @@ static esp_err_t lvgl_init(void)
     const lvgl_port_display_cfg_t disp_cfg = {
         .io_handle = s_lcd_io,
         .panel_handle = s_panel,
-        .buffer_size = LCD_H_RES * DRAW_BUF_LINES,
+        .buffer_size = LCD_H_RES * LCD_DRAW_BUF_LINES,
         .double_buffer = true,
         .hres = LCD_H_RES,
         .vres = LCD_V_RES,
         .flags = {
             .buff_dma = true,
-            .swap_bytes = true,  // l'ST7789 vuole prima il byte alto
+            .swap_bytes = true,  // i pannelli vogliono prima il byte alto
         },
     };
     s_disp = lvgl_port_add_disp(&disp_cfg);
     ESP_RETURN_ON_FALSE(s_disp, ESP_FAIL, TAG, "display LVGL");
+    bsp_panel_lvgl_ready(s_disp);
+    lv_display_add_event_cb(s_disp, flush_start_cb, LV_EVENT_FLUSH_START, NULL);
 
     const lvgl_port_touch_cfg_t touch_cfg = {
         .disp = s_disp,
@@ -159,11 +142,10 @@ static esp_err_t lvgl_init(void)
 
 esp_err_t bsp_display_init(void)
 {
-    ESP_RETURN_ON_ERROR(backlight_init(), TAG, "retroilluminazione");
-    ESP_RETURN_ON_ERROR(panel_init(), TAG, "pannello");
+    ESP_RETURN_ON_ERROR(bsp_panel_init(&s_lcd_io, &s_panel), TAG, "pannello");
     ESP_RETURN_ON_ERROR(touch_init(), TAG, "touch");
     ESP_RETURN_ON_ERROR(lvgl_init(), TAG, "LVGL");
-    ESP_LOGI(TAG, "display %dx%d pronto", LCD_H_RES, LCD_V_RES);
+    ESP_LOGI(TAG, "%s: display %dx%d pronto", BOARD_NAME, LCD_H_RES, LCD_V_RES);
     return ESP_OK;
 }
 

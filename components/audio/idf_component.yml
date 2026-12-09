@@ -1,0 +1,4 @@
+description: Microfono e speaker (codec ES8311), analisi del suono e suoni del Bit
+dependencies:
+  idf: ">=5.5"
+  espressif/esp_codec_dev: "~1.3.4"

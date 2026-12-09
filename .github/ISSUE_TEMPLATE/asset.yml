@@ -10,7 +10,7 @@ body:
     id: nome
     attributes:
       label: Nome del file
-      placeholder: es. bit_body_idle.aseprite
+      placeholder: es. interfacce.svg (tavola 38, negozio)
     validations:
       required: true
   - type: dropdown
