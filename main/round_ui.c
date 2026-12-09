@@ -4,7 +4,7 @@
 // Le Impostazioni si aprono sempre con uno swipe dall'alto verso il basso, come una tendina.
 // Dopo il primo avvio (stato salvato in NVS da bit_game) si parte direttamente dal Bit.
 //
-// Regole del gioco in components/bit_core (risposte a docs/DOMANDE_FASE_B.txt).
+// Regole del gioco in components/bit_core (vedi docs/SPECIFICHE.md, "Regole in vigore").
 // Ogni schermata è un'immagine di base; pulsanti premuti e fotogrammi sono "toppe" disegnate sopra.
 // Immagini, posizioni e zone di tocco escono da tools/estrai_interfacce.py (assets/round/, round_layout.h).
 // Swipe a destra torna indietro. PWR: clic = schermo spento/acceso, tenuto 5 s = spegnimento.

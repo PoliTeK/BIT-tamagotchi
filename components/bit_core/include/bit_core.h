@@ -1,6 +1,6 @@
 // Stato del Bit e regole del gioco. C puro, senza driver: si compila e si prova anche sul PC (test/host).
 //
-// Regole dalle risposte a docs/DOMANDE_FASE_B.txt:
+// Regole in vigore (docs/SPECIFICHE.md):
 // - un minuto di pratica vale se si è suonato per una parte del minuto e quasi sempre intonati;
 // - i punti servono sia per il negozio sia per i livelli; i livelli seguono una curva logaritmica
 //   (all'inizio si sale in fretta, poi serve sempre più pratica);

@@ -1,8 +1,8 @@
 # Specifiche funzionali
 
 Questo documento riprende le specifiche scritte dall'ideatore del progetto, riordinate per sezione.
-Le **regole in vigore** sono quelle della sezione qui sotto (risposte di novembre 2026 in
-[DOMANDE_FASE_B.txt](DOMANDE_FASE_B.txt)): dove il resto del documento dice altro, valgono queste.
+Le **regole in vigore** sono quelle della sezione qui sotto (decise a novembre 2026 con l'ideatore e il
+designer): dove il resto del documento dice altro, valgono queste.
 
 ## Regole in vigore (demo, novembre 2026)
 

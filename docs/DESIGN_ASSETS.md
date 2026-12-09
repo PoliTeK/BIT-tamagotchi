@@ -1,5 +1,32 @@
 # Guida per il designer
 
+## Come si lavora oggi (display rotondo, demo v0.1.0)
+
+Dalla demo v0.1.0 l'interfaccia è quella disegnata per il display **rotondo 466×466** della scheda AMOLED 1.32.
+Il flusso è più semplice di quello descritto nelle parti 1–3 qui sotto, che restano come riferimento
+del primo prototipo sulla scheda LCD 240×280:
+
+1. Le schermate si disegnano come **tavole vettoriali** (Affinity, esportate in SVG) a 300 dpi, una per schermata,
+   con il cerchio del display di raggio 233 px. Sono in `assets/`: `interfacce.svg` (quasi tutto),
+   `prima costruzione.svg` (creazione del Bit), `batteria.svg`, `animazione bit.svg` (fotogrammi del Bit),
+   `tavola disegno 11 corretta.svg` e `personalize/` (occhi e bocche).
+2. Varianti di una schermata (pulsante premuto, fotogrammi di un'animazione) sono **tavole intere a parte**:
+   lo script ricava da solo la zona che cambia.
+3. Il Bit si disegna **arancione** in ogni fotogramma: lo script lo trasforma in una maschera ricolorabile
+   e trova dove agganciare occhi e bocca. Nelle altre schermate il Bit arancione viene tolto e sostituito
+   da quello creato dall'utente.
+4. L'arancione delle grafiche (`#F48100`) diventa il colore dell'interfaccia scelto dall'utente:
+   usalo per icone e scritte che devono cambiare colore, e non usarlo per il resto.
+5. Testi che cambiano (numeri, livelli, nomi degli accessori, finestre di dialogo) li scrive il firmware con
+   i font del designer (`assets/fonts`): Pixel Operator 8 pt e 8-bit Arcade In 15 pt.
+6. Dopo aver aggiornato una tavola, uno sviluppatore lancia `python tools/estrai_interfacce.py`, che rigenera
+   `assets/round/` e `main/round_layout.h`; il risultato si vede subito nel [simulatore](SIMULATORE.md).
+   Le tavole nuove vanno aggiunte all'elenco `NAMES` dello script, con il nome che userà il firmware.
+
+---
+
+## Primo prototipo (scheda LCD 240×280)
+
 Tre parti:
 
 1. **[Come lavorare](#1-come-lavorare-in-10-passi)**, in 10 passi.

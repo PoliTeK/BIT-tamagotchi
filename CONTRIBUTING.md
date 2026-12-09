@@ -56,10 +56,19 @@ idf.py build
 idf.py -p COMx flash monitor
 ```
 
+Tutti i dettagli, anche per chi vuole solo caricare la demo, sono in [docs/FLASH.md](docs/FLASH.md).
+
+### Provare senza la scheda
+
+- **Test delle regole** sul PC: `cmake -S test/host -B build-host && cmake --build build-host && ctest --test-dir build-host`
+- **Simulatore web**: l'interfaccia vera compilata in WebAssembly con Emscripten, vedi [docs/SIMULATORE.md](docs/SIMULATORE.md).
+  Se tocchi `round_ui.c`, `bit_view.c` o `bit_game.c` provalo anche lì: la CI lo compila e ne fa gli screenshot a ogni PR.
+  Le funzioni hardware nuove (in `bsp.h`, `bit_audio.h`, `bit_store.h`) vanno aggiunte anche in `sim/sim_hal.c`.
+
 ## Asset (grafica e suoni)
 
-- I sorgenti vanno in `assets/src/` (file `.aseprite` o PNG indicizzati). I file generati dagli script
-  in `tools/` non si modificano a mano.
+- I sorgenti sono le tavole del designer in `assets/` (SVG, più `personalize/` per occhi e bocche).
+  I file generati dagli script in `tools/` (`assets/round/`, `main/round_layout.h`) non si modificano a mano.
 - Segui formati, dimensioni e nomi della [guida per il designer](docs/DESIGN_ASSETS.md).
 - Inviando un asset accetti che venga distribuito con licenza **CC BY-SA 4.0** (vedi [assets/LICENSE.md](assets/LICENSE.md)).
 - Nella PR allega un'anteprima (GIF o PNG ingrandito) così la revisione è più veloce.
