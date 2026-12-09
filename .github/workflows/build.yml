@@ -32,7 +32,7 @@ jobs:
       - name: Compila con ESP-IDF
         uses: espressif/esp-idf-ci-action@v1
         with:
-          esp_idf_version: v5.5
+          esp_idf_version: v5.5.5  # la stessa di dependencies.lock
           target: esp32c6
           # Oltre ai binari separati crea un'immagine unica da scrivere all'indirizzo 0x0
           command: idf.py build && idf.py merge-bin -o bit-tamagotchi-completo.bin
