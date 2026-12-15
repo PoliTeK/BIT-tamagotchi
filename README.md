@@ -42,7 +42,7 @@ Questa è la **demo v0.1.0**. Contiene:
   si ammala dopo 4 e muore dopo 6; raggiungendolo guarisce. Da morto si riporta in vita perdendo i punti e metà dei livelli.
 - **Accorda**: accordatore per chitarra in accordatura standard, con La a 440, 432 o 430 Hz. Il Bit è felice se sei intonato.
 - **Livelli**: i punti accumulati fanno salire di livello (fino al 99) lungo un percorso animato.
-- **Negozio e Cosmetici**: accessori da comprare con i punti (alcuni si sbloccano con i livelli) e da far indossare al Bit.
+- **Negozio e Cosmetici**: accessori da comprare con i punti (alcuni si sbloccano con i livelli) e da far indossare al Bit dai Cosmetici, che si aprono dalle Impostazioni.
 - **Impostazioni** (swipe dall'alto): luce, suono, batteria, spegnimento e reset.
 - **Tutto salvato**: lo stato resta dopo lo spegnimento e il tempo continua a contare.
 

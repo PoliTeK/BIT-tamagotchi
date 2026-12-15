@@ -74,7 +74,6 @@ NAMES = {
     19: "menu_negozio", 29: "menu_negozio_premuto",
     20: "menu_livelli", 30: "menu_livelli_premuto",
     21: "menu_opzioni", 32: "opzioni_luce", 53: "opzioni_suono", 54: "opzioni_arresto", 551: "opzioni_reset",
-    201: "menu_cosmetici", 309: "menu_cosmetici_premuto",
     23: "pratica", 34: "pratica_libero", 35: "pratica_tempo",
     # Accordatore: la lancetta a destra indica rosso (stonato), verde (intonato), giallo (quasi)
     25: "accorda_rosso", 26: "accorda_verde", 36: "accorda_giallo",
@@ -158,7 +157,6 @@ PATCHES = {
     "conferma_no": "conferma", "conferma_si": "conferma",
     "menu_pratica_premuto": "menu_pratica", "menu_accorda_premuto": "menu_accorda",
     "menu_negozio_premuto": "menu_negozio", "menu_livelli_premuto": "menu_livelli",
-    "menu_cosmetici_premuto": "menu_cosmetici",
     "opzioni_luce": "menu_opzioni", "opzioni_suono": "menu_opzioni", "opzioni_reset": "menu_opzioni",
     "opzioni_arresto": "menu_opzioni",
     "pratica_libero": "pratica", "pratica_tempo": "pratica",
@@ -194,8 +192,8 @@ BIT_SPOTS = {
 # Zona in cui cercare il pulsante premuto, quando la variante cambia anche altrove
 PATCH_AREA = {"cosmetici_ok": (0, 330, D, D),
               # le icone del menu sono immagini a parte (saltellano): conta solo il pulsante
-              **{f"menu_{n}_premuto": (0, 300, D, D) for n in ("pratica", "accorda", "livelli", "negozio", "cosmetici")}}
-MENU_ICONS = ["pratica", "accorda", "livelli", "negozio", "cosmetici"]
+              **{f"menu_{n}_premuto": (0, 300, D, D) for n in ("pratica", "accorda", "livelli", "negozio")}}
+MENU_ICONS = ["pratica", "accorda", "livelli", "negozio"]
 
 FONT_FACES = [("8-bit Arcade In", "8-bit Arcade In.ttf"), ("8-bit-Arcade-In-Medium", "8-bit Arcade In.ttf"),
               ("8-bit Arcade Out", "8-bit Arcade Out.ttf"), ("8-bit-Arcade-Out-Medium", "8-bit Arcade Out.ttf"),

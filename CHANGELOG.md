@@ -6,7 +6,8 @@ Prima demo pubblica, sulla scheda Waveshare ESP32-C6-Touch-AMOLED-1.32.
 
 **Interfaccia**
 - Tutte le schermate del designer sul display rotondo 466×466: logo, pop-up INFO, creazione del Bit, menu a carosello,
-  Pratica, Accorda, Livelli, Negozio, Cosmetici, Impostazioni.
+  Pratica, Accorda, Livelli, Negozio; Impostazioni a tendina con il
+  bottone dei Cosmetici.
 - Il Bit animato e personalizzabile (colore, occhi, bocca, accessorio) e colore dell'interfaccia a scelta.
 - Font del designer (Pixel Operator e 8-bit Arcade) disegnati dal firmware.
 
