@@ -73,7 +73,7 @@ Lascia accessibili il tasto laterale e la porta USB-C, ha la griglia per microfo
 - Waveshare ESP32-C6-Touch-AMOLED-1.32
 - Batteria LiPo 3,7 V con il connettore della scheda
 - Cavo USB-C **dati** (non solo ricarica)
-- Il [case stampato in 3D](../hardware/case/README.md) e tre viti per chiuderlo
+- Il [case stampato in 3D](../hardware/case/README.md) e tre viti M2×10 per chiuderlo
 - (per le prove dell'ingresso chitarra) pickup piezo, jack 6,35 mm, op-amp rail-to-rail a ingresso JFET o CMOS, breadboard
 
 ## Legacy: Waveshare ESP32-C6-Touch-LCD-1.69

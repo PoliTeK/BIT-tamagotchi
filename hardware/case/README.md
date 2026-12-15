@@ -23,7 +23,7 @@ Ha queste aperture:
 
 Lo STL contiene **tre pezzi**:
 - il corpo del case;
-- due piccoli pezzi da stampare insieme al corpo, che si montano nelle aperture dei tasti.
+- i due copritasti, da stampare insieme al corpo e da montare nelle aperture dei tasti.
 
 Quasi tutti gli slicer li separano con *Dividi in oggetti* / *Split to objects*, e li appoggiano da soli sul piatto.
 
@@ -44,14 +44,21 @@ Consigli:
 - fai una prova con la scheda prima di stampare in serie: le tolleranze cambiano da stampante a stampante;
 - se la scheda entra troppo stretta, scala il modello del 100,5–101 % solo in X e Y, oppure modifica lo STEP.
 
+## Cosa serve
+
+- la scheda Waveshare ESP32-C6-Touch-AMOLED-1.32;
+- una batteria LiPo 3,7 V con il connettore della scheda, abbastanza piatta da stare sotto la scheda;
+- 3 viti **M2×10**;
+- il case e i due copritasti stampati.
+
 ## Montaggio
 
 1. Carica il firmware prima di chiudere il case ([istruzioni](../../docs/FLASH.md)): così controlli subito che scheda e schermo funzionino.
 2. Collega la batteria LiPo alla scheda e sistemala sotto la scheda, dentro il case.
-3. Inserisci i due pezzi dei tasti nelle loro aperture.
+3. Inserisci i due copritasti nelle loro aperture.
 4. Infila la scheda con lo schermo verso l'apertura in alto e la porta USB-C allineata alla sua apertura.
-5. Chiudi con le tre viti dal fondo.
-6. Premi i tasti attraverso il case: devono rispondere senza restare premuti. Se si incastrano, lima leggermente i pezzi.
+5. Chiudi con le tre viti M2×10 dal fondo.
+6. Premi i tasti attraverso il case: devono rispondere senza restare premuti. Se si incastrano, lima leggermente i copritasti.
 
 ## Licenza
 
