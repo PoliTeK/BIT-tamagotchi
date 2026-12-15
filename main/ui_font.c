@@ -23,8 +23,9 @@ static lv_font_t *s_fonts[UI_FONT_COUNT];
 const lv_font_t *ui_font(ui_font_t font)
 {
     if (!s_fonts[font]) {
-        if (font == UI_FONT_TITLE) {
-            s_fonts[font] = lv_tiny_ttf_create_data(arcade_ttf_start, arcade_ttf_end - arcade_ttf_start, PT_TO_PX(15));
+        if (font == UI_FONT_TITLE || font == UI_FONT_BUTTON) {
+            const int pt = font == UI_FONT_TITLE ? 15 : 13;
+            s_fonts[font] = lv_tiny_ttf_create_data(arcade_ttf_start, arcade_ttf_end - arcade_ttf_start, PT_TO_PX(pt));
         } else {
             s_fonts[font] = lv_tiny_ttf_create_data(pixel_ttf_start, pixel_ttf_end - pixel_ttf_start, PT_TO_PX(8));
         }

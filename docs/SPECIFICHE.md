@@ -24,6 +24,7 @@ designer): dove il resto del documento dice altro, valgono queste.
 - Il tempo continua a contare anche da "spento" (deep sleep a batteria); in modalità demo un giorno dura 5 minuti.
 
 **Negozio e Cosmetici**
+- I Cosmetici non sono nel carosello: si aprono con il bottone COSMETICI nelle Impostazioni.
 - Si comprano accessori da mettere sul Bit, uno indossato alla volta (quinta fila di frecce dei Cosmetici).
 - Accessori: occhiali con le lenti rosse, fiocco rosa, squalo (50 punti, dalla tavola 38); canna, corona e
   cresta punk (provvisori) si sbloccano ai livelli 10, 20 e 30. Bloccati o troppo cari restano grigi.

@@ -72,7 +72,6 @@
   "freccia_sx",
   "home",
   "icona_accorda",
-  "icona_cosmetici",
   "icona_livelli",
   "icona_negozio",
   "icona_pratica",
@@ -96,8 +95,6 @@
   "luce_icona_2",
   "menu_accorda",
   "menu_accorda_premuto",
-  "menu_cosmetici",
-  "menu_cosmetici_premuto",
   "menu_livelli",
   "menu_livelli_premuto",
   "menu_negozio",
@@ -167,5 +164,5 @@
   "suono_icona_1",
   "suono_icona_2"
  ],
- "byte_rgb565": 5962746
+ "byte_rgb565": 5848314
 }

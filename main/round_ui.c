@@ -1,7 +1,8 @@
 // Interfaccia del designer per il display rotondo 466x466, ricostruita dalle tavole di assets/interfacce.svg:
 //   logo -> tre pop-up INFO -> creazione del Bit -> "Sei sicuro?" -> carosello
-//   (il Bit, Pratica, Accorda, Livelli, Negozio, Cosmetici) e le loro schermate.
-// Le Impostazioni si aprono sempre con uno swipe dall'alto verso il basso, come una tendina.
+//   (il Bit, Pratica, Accorda, Livelli, Negozio) e le loro schermate.
+// Le Impostazioni si aprono sempre con uno swipe dall'alto verso il basso, come una tendina che scende
+// sopra la schermata; da lì si entra anche nei Cosmetici.
 // Dopo il primo avvio (stato salvato in NVS da bit_game) si parte direttamente dal Bit.
 //
 // Regole del gioco in components/bit_core (vedi docs/SPECIFICHE.md, "Regole in vigore").
@@ -73,7 +74,7 @@ typedef enum {
 } state_t;
 
 // Voci del carosello, nell'ordine indicato dal designer
-typedef enum { M_HOME, M_PRATICA, M_ACCORDA, M_LIVELLI, M_NEGOZIO, M_COSMETICI, MENU_COUNT } menu_t;
+typedef enum { M_HOME, M_PRATICA, M_ACCORDA, M_LIVELLI, M_NEGOZIO, MENU_COUNT } menu_t;
 
 typedef struct {
     const lv_image_dsc_t *img;
@@ -91,7 +92,6 @@ static const placed_t MENU_BASE[MENU_COUNT] = {
     [M_ACCORDA] = {IMG(menu_accorda, MENU_ACCORDA)},
     [M_LIVELLI] = {IMG(menu_livelli, MENU_LIVELLI)},
     [M_NEGOZIO] = {IMG(menu_negozio, MENU_NEGOZIO)},
-    [M_COSMETICI] = {IMG(menu_cosmetici, MENU_COSMETICI)},
 };
 
 // Icona di ogni voce, separata dal suo pulsante: salta su e giù di un pixel del suo disegno
@@ -100,7 +100,6 @@ static const placed_t MENU_ICON[MENU_COUNT] = {
     [M_ACCORDA] = {IMG(icona_accorda, ICONA_ACCORDA)},
     [M_LIVELLI] = {IMG(icona_livelli, ICONA_LIVELLI)},
     [M_NEGOZIO] = {IMG(icona_negozio, ICONA_NEGOZIO)},
-    [M_COSMETICI] = {IMG(icona_cosmetici, ICONA_COSMETICI)},
 };
 // A tempo con il Bit: lui cambia fotogramma ogni 200 ms e dondola in 4 fotogrammi; l'icona sta
 // su per due fotogrammi e giù per altri due
@@ -112,18 +111,24 @@ static const button_t MENU_BTN[MENU_COUNT] = {
     [M_ACCORDA] = {RECT_MENU_ACCORDA_PREMUTO, {IMG(menu_accorda_premuto, MENU_ACCORDA_PREMUTO)}},
     [M_LIVELLI] = {RECT_MENU_LIVELLI_PREMUTO, {IMG(menu_livelli_premuto, MENU_LIVELLI_PREMUTO)}},
     [M_NEGOZIO] = {RECT_MENU_NEGOZIO_PREMUTO, {IMG(menu_negozio_premuto, MENU_NEGOZIO_PREMUTO)}},
-    [M_COSMETICI] = {RECT_MENU_COSMETICI_PREMUTO, {IMG(menu_cosmetici_premuto, MENU_COSMETICI_PREMUTO)}},
 };
 
-// Impostazioni, dall'alto in basso come nelle tavole
-enum { OPT_LUCE, OPT_SUONO, OPT_ARRESTO, OPT_RESET, OPT_COUNT };
+// Impostazioni: la tavola ha quattro pulsanti (Luce, Suono, Arresto, Reset); il firmware ne ritaglia uno
+// per riga e aggiunge Cosmetici, con la cornice di Luce e il testo scritto dal firmware. Le righe sono un
+// po' più vicine che nella tavola, così cinque pulsanti stanno nel cerchio sotto la batteria.
+enum { OPT_LUCE, OPT_SUONO, OPT_COSMETICI, OPT_ARRESTO, OPT_RESET, OPT_COUNT };
+#define OPT_TOP          74      // prima riga, sotto la batteria
+#define OPT_STEP         70      // da una riga alla successiva (nella tavola 76)
+#define OPT_TEXT_INSET   10      // cornice del pulsante, attorno alla scritta
 static const placed_t OPT_BASE = {IMG(menu_opzioni, MENU_OPZIONI)};
-static const button_t OPT_BTN[OPT_COUNT] = {
-    {RECT_OPZIONI_LUCE, {IMG(opzioni_luce, OPZIONI_LUCE)}},
-    {RECT_OPZIONI_SUONO, {IMG(opzioni_suono, OPZIONI_SUONO)}},
-    {RECT_OPZIONI_ARRESTO, {IMG(opzioni_arresto, OPZIONI_ARRESTO)}},
-    {RECT_OPZIONI_RESET, {IMG(opzioni_reset, OPZIONI_RESET)}},
+static const button_t OPT_SRC[OPT_COUNT] = {
+    [OPT_LUCE] = {RECT_OPZIONI_LUCE, {IMG(opzioni_luce, OPZIONI_LUCE)}},
+    [OPT_SUONO] = {RECT_OPZIONI_SUONO, {IMG(opzioni_suono, OPZIONI_SUONO)}},
+    [OPT_COSMETICI] = {RECT_OPZIONI_LUCE, {IMG(opzioni_luce, OPZIONI_LUCE)}},
+    [OPT_ARRESTO] = {RECT_OPZIONI_ARRESTO, {IMG(opzioni_arresto, OPZIONI_ARRESTO)}},
+    [OPT_RESET] = {RECT_OPZIONI_RESET, {IMG(opzioni_reset, OPZIONI_RESET)}},
 };
+static button_t OPT_BTN[OPT_COUNT];  // le stesse righe alla loro posizione nella tendina (round_ui_create)
 
 static const placed_t INFO_BASE[3] = {{IMG(info_1, INFO_1)}, {IMG(info_2, INFO_2)}, {IMG(info_3, INFO_3)}};
 static const button_t INFO_BTN[3] = {
@@ -242,6 +247,8 @@ static lv_timer_t *s_wave_timer;
 #define BATT_LINE   5    // spessore del contorno, come i pulsanti delle tavole
 #define BATT_STEP   5    // il riempimento cresce a quadretti
 #define BATT_INNER  (BATT_W - 4 * BATT_LINE)
+static lv_obj_t *s_opt;          // tendina delle impostazioni: righe dei pulsanti e batteria, si muove tutta insieme
+static lv_obj_t *s_cosm_pressed; // Cosmetici premuto: la scritta nera sul pieno arancione
 static lv_obj_t *s_batt;         // batteria nelle impostazioni (contorno, polo, riempimento, percentuale)
 static lv_obj_t *s_batt_fill;
 static lv_obj_t *s_batt_label;
@@ -323,6 +330,9 @@ static void text_at(int i, ui_font_t font, int cx, int cy, int w, const char *fm
     lv_obj_set_pos(l, cx - w / 2, cy - lv_obj_get_height(l) / 2);
     lv_obj_remove_flag(l, LV_OBJ_FLAG_HIDDEN);
     lv_obj_move_foreground(l);
+    if (s_opt && lv_anim_get(s_opt, NULL)) {
+        lv_obj_move_foreground(s_opt);  // la tendina che si muove resta sopra le scritte della schermata
+    }
 }
 
 // Colore dell'interfaccia, luminosità, volume e La di riferimento salvati
@@ -543,7 +553,6 @@ static void slide_menu(int dir)
 static void drop_cb(void *obj, int32_t y)
 {
     lv_obj_set_y(obj, y);
-    lv_obj_set_y(s_batt, y - (OPT_BASE.y - BATT_Y));  // la batteria scende con la tendina
 }
 
 /* ---------- Onda sonora ---------- */
@@ -1085,6 +1094,9 @@ static void show(state_t state)
     lv_obj_add_flag(s_cover[1], LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(s_button, LV_OBJ_FLAG_HIDDEN);
     wave_hide();
+    lv_anim_delete(s_opt, NULL);
+    lv_obj_add_flag(s_opt, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(s_cosm_pressed, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(s_batt, LV_OBJ_FLAG_HIDDEN);
     lv_timer_pause(s_batt_timer);
     s_tbtn.on = false;
@@ -1182,20 +1194,12 @@ static void show(state_t state)
             show_arrows(ARROWS_COSM, ARROW_COSMETICI_COUNT);
             bit_place(&SPOT_COSMETICI);
             break;
-        case S_OPZIONI: {
-            // Tendina: le impostazioni scendono dall'alto
-            set_img(s_base, &OPT_BASE);
-            lv_anim_t a;
-            lv_anim_init(&a);
-            lv_anim_set_var(&a, s_base);
-            lv_anim_set_exec_cb(&a, drop_cb);
-            lv_anim_set_values(&a, -(int32_t)OPT_BASE.img->header.h, OPT_BASE.y);
-            lv_anim_set_duration(&a, (old == S_LUCE || old == S_SUONO || old == S_DIALOG) ? 1 : DROP_MS);
-            lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
-            lv_anim_start(&a);
+        case S_OPZIONI:
+            // Tendina ferma in posizione (la discesa e la risalita le fa curtain())
+            lv_obj_set_y(s_opt, 0);
+            lv_obj_remove_flag(s_opt, LV_OBJ_FLAG_HIDDEN);
             battery_show();
             break;
-        }
         case S_LUCE:
         case S_SUONO:
             show_setting();
@@ -1211,6 +1215,41 @@ static void show(state_t state)
     }
 }
 
+static void curtain_opened(lv_anim_t *a)
+{
+    show(S_OPZIONI);
+}
+
+static void curtain_closed(lv_anim_t *a)
+{
+    lv_obj_add_flag(s_opt, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(s_batt, LV_OBJ_FLAG_HIDDEN);
+}
+
+// La tendina delle impostazioni scende sopra la schermata attuale o risale scoprendo quella sotto.
+// Si muove un solo oggetto (righe e batteria insieme); finché si muove i tocchi non contano.
+static void curtain(bool down)
+{
+    if (s_pressed) {
+        lv_obj_add_flag(s_patch, LV_OBJ_FLAG_HIDDEN);
+        s_pressed = NULL;
+    }
+    battery_update(NULL);
+    lv_obj_remove_flag(s_batt, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_remove_flag(s_opt, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_move_foreground(s_opt);
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, s_opt);
+    lv_anim_set_exec_cb(&a, drop_cb);
+    lv_anim_set_values(&a, down ? -LV_VER_RES : 0, down ? 0 : -LV_VER_RES);
+    lv_anim_set_duration(&a, DROP_MS);
+    // Scende frenando e risale accelerando, come una tendina vera
+    lv_anim_set_path_cb(&a, down ? lv_anim_path_ease_out : lv_anim_path_ease_in);
+    lv_anim_set_completed_cb(&a, down ? curtain_opened : curtain_closed);
+    lv_anim_start(&a);
+}
+
 static void open_settings(void)
 {
     if (s_state == S_LIBERO || s_state == S_TEMPO) {
@@ -1219,12 +1258,13 @@ static void open_settings(void)
     } else {
         s_settings_return = s_state;
     }
-    show(S_OPZIONI);
+    curtain(true);
 }
 
 static void close_settings(void)
 {
     show(s_settings_return);
+    curtain(false);
 }
 
 static void back(void)
@@ -1243,7 +1283,6 @@ static void back(void)
         case S_ACCORDA:
         case S_NEGOZIO:
         case S_LIVELLI:
-        case S_COSMETICI:
             show(S_MENU);  // s_menu è ancora la voce da cui si era entrati
             break;
         case S_OPZIONI:
@@ -1251,6 +1290,7 @@ static void back(void)
             break;
         case S_LUCE:
         case S_SUONO:
+        case S_COSMETICI:
             show(S_OPZIONI);
             break;
         case S_DIALOG:
@@ -1415,7 +1455,7 @@ static const button_t *button_at(lv_point_t p)
             list[n++] = &PRATICA_TEMPO;
             break;
         case S_OPZIONI:
-            if (!lv_anim_get(s_base, NULL)) {
+            if (!lv_anim_get(s_opt, NULL)) {
                 for (int i = 0; i < OPT_COUNT; i++) {
                     list[n++] = &OPT_BTN[i];
                 }
@@ -1446,6 +1486,9 @@ static void option_selected(int option)
         case OPT_SUONO:
             show(S_SUONO);
             break;
+        case OPT_COSMETICI:
+            show(S_COSMETICI);
+            break;
         case OPT_ARRESTO:
             dialog(S_OPZIONI, true, shutdown, "Vuoi spegnere BIT?");
             break;
@@ -1475,9 +1518,6 @@ static void enter_menu_item(int item)
             s_shop_page = 0;
             show(S_NEGOZIO);
             break;
-        case M_COSMETICI:
-            show(S_COSMETICI);
-            break;
         default:
             break;
     }
@@ -1492,7 +1532,7 @@ static void button_activated(const button_t *b)
         show(S_CONFIRM);
     } else if (b == &COSM_OK) {
         bit_game_save_now();
-        show(S_MENU);
+        show(S_OPZIONI);
     } else if (b == &CONFIRM_NO) {
         show(S_COLOR);
     } else if (b == &CONFIRM_SI) {
@@ -1589,6 +1629,10 @@ static void screen_cb(lv_event_t *e)
     if (s_screen_off) {
         return;  // schermo spento: si riaccende solo con PWR
     }
+    if (lv_anim_get(s_opt, NULL)) {
+        s_gesture = true;  // la tendina si sta muovendo: questo tocco non conta, nemmeno quando si alza il dito
+        return;
+    }
     switch (lv_event_get_code(e)) {
         case LV_EVENT_PRESSED:
             s_gesture = false;
@@ -1607,6 +1651,10 @@ static void screen_cb(lv_event_t *e)
             if (s_pressed) {
                 set_img(s_patch, &s_pressed->pressed);
                 lv_obj_move_foreground(s_patch);
+                if (s_pressed == &OPT_BTN[OPT_COSMETICI]) {
+                    lv_obj_remove_flag(s_cosm_pressed, LV_OBJ_FLAG_HIDDEN);
+                    lv_obj_move_foreground(s_cosm_pressed);
+                }
             }
             break;
         case LV_EVENT_PRESSING:
@@ -1625,10 +1673,11 @@ static void screen_cb(lv_event_t *e)
             }
             if (s_pressed) {
                 lv_obj_add_flag(s_patch, LV_OBJ_FLAG_HIDDEN);
+                lv_obj_add_flag(s_cosm_pressed, LV_OBJ_FLAG_HIDDEN);
                 s_pressed = NULL;
             }
             const lv_dir_t dir = lv_indev_get_gesture_dir(indev);
-            const bool in_settings = s_state == S_OPZIONI || s_state == S_LUCE || s_state == S_SUONO;
+            const bool in_settings = s_state == S_OPZIONI || s_state == S_LUCE || s_state == S_SUONO || s_state == S_COSMETICI;
             if (dir == LV_DIR_BOTTOM && s_press_pt.y < TOP_EDGE_PX && s_state >= S_MENU && !in_settings &&
                 s_state != S_DIALOG) {
                 open_settings();  // tendina dall'alto, da qualsiasi schermata
@@ -1671,6 +1720,7 @@ static void screen_cb(lv_event_t *e)
             s_pressed = NULL;
             if (b) {
                 lv_obj_add_flag(s_patch, LV_OBJ_FLAG_HIDDEN);
+                lv_obj_add_flag(s_cosm_pressed, LV_OBJ_FLAG_HIDDEN);
                 if (inside(&b->rect, p)) {
                     button_activated(b);
                 }
@@ -1806,8 +1856,46 @@ void round_ui_create(void)
     s_wave_timer = lv_timer_create(wave_timer_cb, WAVE_MS, NULL);
     lv_timer_pause(s_wave_timer);
 
+    // Tendina delle impostazioni: una riga ritagliata dalla tavola per ogni pulsante, più la batteria
+    s_opt = lv_obj_create(s_scr);
+    lv_obj_remove_style_all(s_opt);
+    lv_obj_set_style_bg_color(s_opt, lv_color_black(), 0);  // tendina piena: sotto non si vede niente
+    lv_obj_set_style_bg_opa(s_opt, LV_OPA_COVER, 0);
+    lv_obj_remove_flag(s_opt, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(s_opt, LV_HOR_RES, LV_VER_RES);
+    lv_obj_add_flag(s_opt, LV_OBJ_FLAG_HIDDEN);
+    for (int i = 0; i < OPT_COUNT; i++) {
+        const button_t *src = &OPT_SRC[i];
+        const int y = OPT_TOP + i * OPT_STEP;
+        OPT_BTN[i] = *src;
+        OPT_BTN[i].rect.y = y;
+        OPT_BTN[i].pressed.y = src->pressed.y - src->rect.y + y;
+        lv_obj_t *row = lv_obj_create(s_opt);  // i figli fuori dalla riga non si vedono
+        lv_obj_remove_style_all(row);
+        lv_obj_remove_flag(row, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_set_pos(row, src->rect.x, y);
+        lv_obj_set_size(row, src->rect.w, src->rect.h);
+        lv_obj_t *img = lv_image_create(row);
+        lv_image_set_src(img, OPT_BASE.img);
+        lv_obj_remove_flag(img, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_pos(img, OPT_BASE.x - src->rect.x, OPT_BASE.y - src->rect.y);
+        if (i == OPT_COSMETICI) {
+            // Cornice di Luce, la scritta la mette il firmware
+            lv_obj_t *blank = lv_obj_create(row);
+            lv_obj_remove_style_all(blank);
+            lv_obj_set_style_bg_color(blank, lv_color_black(), 0);
+            lv_obj_set_style_bg_opa(blank, LV_OPA_COVER, 0);
+            lv_obj_remove_flag(blank, LV_OBJ_FLAG_CLICKABLE);
+            lv_obj_set_pos(blank, OPT_TEXT_INSET, OPT_TEXT_INSET);
+            lv_obj_set_size(blank, src->rect.w - 2 * OPT_TEXT_INSET, src->rect.h - 2 * OPT_TEXT_INSET);
+            lv_obj_t *l = ui_label(row, UI_FONT_BUTTON);
+            lv_label_set_text(l, "COSMETICI");
+            lv_obj_center(l);
+        }
+    }
+
     // Batteria: contorno con il polo a destra, riempimento a quadretti, percentuale in Pixel Operator
-    s_batt = lv_obj_create(s_scr);
+    s_batt = lv_obj_create(s_opt);
     lv_obj_remove_style_all(s_batt);
     lv_obj_remove_flag(s_batt, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_size(s_batt, 200, BATT_H);
@@ -1872,6 +1960,21 @@ void round_ui_create(void)
         lv_obj_remove_flag(s_cover[i], LV_OBJ_FLAG_CLICKABLE);
         lv_obj_add_flag(s_cover[i], LV_OBJ_FLAG_HIDDEN);
     }
+
+    // Cosmetici premuto: sopra la toppa di Luce premuto, pieno arancione con la scritta nera
+    const round_rect_t *cr = &OPT_BTN[OPT_COSMETICI].rect;
+    s_cosm_pressed = lv_obj_create(s_scr);
+    lv_obj_remove_style_all(s_cosm_pressed);
+    lv_obj_set_style_bg_color(s_cosm_pressed, lv_color_hex(ORANGE), 0);
+    lv_obj_set_style_bg_opa(s_cosm_pressed, LV_OPA_COVER, 0);
+    lv_obj_remove_flag(s_cosm_pressed, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_pos(s_cosm_pressed, cr->x + OPT_TEXT_INSET, cr->y + OPT_TEXT_INSET);
+    lv_obj_set_size(s_cosm_pressed, cr->w - 2 * OPT_TEXT_INSET, cr->h - 2 * OPT_TEXT_INSET);
+    lv_obj_add_flag(s_cosm_pressed, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_t *cl = ui_label(s_cosm_pressed, UI_FONT_BUTTON);
+    lv_label_set_text(cl, "COSMETICI");
+    lv_obj_set_style_text_color(cl, lv_color_black(), 0);
+    lv_obj_center(cl);
 
     s_audio_timer = lv_timer_create(audio_timer_cb, AUDIO_MS, NULL);
     lv_timer_pause(s_audio_timer);

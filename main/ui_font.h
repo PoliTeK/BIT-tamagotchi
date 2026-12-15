@@ -9,6 +9,7 @@
 typedef enum {
     UI_FONT_TEXT,    // Pixel Operator 8 pt: testi comuni
     UI_FONT_TITLE,   // 8-bit Arcade In 15 pt: titoli, pulsanti, numeri grandi
+    UI_FONT_BUTTON,  // 8-bit Arcade In 13 pt: scritte lunghe nei pulsanti larghi (COSMETICI)
     UI_FONT_COUNT,
 } ui_font_t;
 

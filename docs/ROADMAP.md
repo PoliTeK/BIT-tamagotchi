@@ -53,7 +53,7 @@ La **logica pura** (regole, pitch) non include driver: si testa sul PC (`test/ho
 
 ## F2: Avvio e navigazione ✅
 - [x] Logo PoliTeK con dissolvenza
-- [x] Menu a carosello animato: il Bit, Pratica, Accorda, Livelli, Negozio, Cosmetici
+- [x] Menu a carosello animato: il Bit, Pratica, Accorda, Livelli, Negozio; Cosmetici dentro le Impostazioni
 - [x] Swipe a destra per tornare indietro, impostazioni con uno swipe dall'alto
 - [x] Impostazioni: Luce, Suono, batteria, Arresto, Reset
 

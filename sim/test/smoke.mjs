@@ -152,7 +152,17 @@ tap(233, 375);
 // Corda La (110 Hz) simulata, come la pagina: l'accordatore deve riconoscerla
 const tuned = string(110, 1500);
 shot("accorda");
-swipe(233, 40, 233, 400); shot("impostazioni");
+// Tendina delle impostazioni sopra l'accordatore: a metà discesa si vede la schermata sotto
+M._sim_pointer(233, 40, 1); run(15);
+for (let i = 1; i <= 10; i++) { M._sim_pointer(233, 40 + 36 * i, 1); run(15); }
+M._sim_pointer(233, 400, 0); run(120); shot("tendina_scende");
+run(600); shot("impostazioni");
+tap(233, 74 + 2 * 70 + 33); shot("cosmetici");
+swipe(60, 233, 400, 233); shot("impostazioni_ritorno");
+// Swipe verso l'alto: la tendina risale e scopre l'accordatore
+for (let i = 0; i <= 10; i++) { M._sim_pointer(233, 400 - 36 * i, 1); run(15); }
+M._sim_pointer(233, 40, 0); run(150); shot("tendina_sale");
+run(600); shot("accorda_dopo");
 
 for (const s of shots) console.log(`${s.name.padEnd(14)} ${s.lit} pixel accesi`);
 console.log(`suoni richiesti: ${tones.length}, stato salvato: ${store.state ? store.state.length + " byte" : "no"}`);
