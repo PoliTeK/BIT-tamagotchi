@@ -29,3 +29,6 @@ Prima demo pubblica, sulla scheda Waveshare ESP32-C6-Touch-AMOLED-1.32.
 - [Simulatore web](https://politek.github.io/BIT-tamagotchi/demo/): il firmware compilato in WebAssembly.
 - [Flasher web](https://politek.github.io/BIT-tamagotchi/flash/) e istruzioni in [docs/FLASH.md](docs/FLASH.md).
 - CI che compila firmware e simulatore, pubblica il sito e crea le Release.
+
+**Hardware**
+- Case a goccia da stampare in 3D (STL, STEP, Rhino) con istruzioni di stampa e montaggio in `hardware/case/`.

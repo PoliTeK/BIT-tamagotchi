@@ -91,6 +91,9 @@ Tutti i passaggi e la soluzione ai problemi più comuni: **[docs/FLASH.md](docs/
 | Audio | codec ES8311, microfono, amplificatore e speaker |
 | Altro | caricatore LiPo, tasti PWR e BOOT. **Niente RTC**: il firmware usa un orologio virtuale |
 
+Il **case da stampare in 3D** (STL, STEP e Rhino) e le istruzioni di stampa e montaggio sono in
+[hardware/case](hardware/case/README.md).
+
 Pinout e dettagli in [docs/HARDWARE.md](docs/HARDWARE.md). Il firmware supporta ancora la prima scheda usata,
 la ESP32-C6-Touch-LCD-1.69 (240×280), con il primo prototipo dell'interfaccia: vedi `sdkconfig.defaults.lcd169`.
 
@@ -125,6 +128,7 @@ components/
   audio/              microfono, analisi del suono e suoni (ES8311)
 sim/                  simulatore web (WebAssembly)
 test/host/            test sul PC delle regole del gioco
+hardware/case/         case stampabile in 3D: STL, STEP, Rhino e istruzioni
 tools/                script lato PC: estrazione delle tavole e conversione delle immagini
 assets/               tavole del designer, schermate generate, font (licenza CC BY-SA 4.0, con eccezioni)
 docs/                 documentazione e sito (GitHub Pages)
@@ -166,6 +170,6 @@ Partecipando accetti il [Codice di condotta](CODE_OF_CONDUCT.md).
 ## Licenze
 
 - **Codice** (firmware, simulatore, script, sito): [GPL-3.0](LICENSE).
-- **Asset** (grafica, animazioni, suoni): [CC BY-SA 4.0](assets/LICENSE.md).
+- **Asset** (grafica, animazioni, suoni) e **case 3D**: [CC BY-SA 4.0](assets/LICENSE.md).
 - **Font**: Pixel Operator è CC0; 8-bit Arcade ha la licenza del suo autore (uso libero, non modificabile). Vedi [assets/LICENSE.md](assets/LICENSE.md).
 - Il **logo PoliTeK** è un marchio di PoliTeK ed è escluso da tutte le licenze.
