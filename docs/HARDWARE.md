@@ -62,14 +62,18 @@ vicino all'ampli o con una chitarra acustica; il rumore dell'ambiente peggiora l
 Per ora il firmware usa l'opzione A. Una scheda aggiuntiva B o C è un buon punto di ingresso per chi fa elettronica.
 
 ### 3. Case
-Da stampare in 3D. Deve lasciare accessibili PWR, BOOT e la porta USB-C, avere fori per microfono e speaker,
-e possibilmente un attacco per laccetto o per la tracolla della chitarra. Il modello 3D della scheda è nella pagina Waveshare.
+Il case a goccia da stampare in 3D è in [`hardware/case`](../hardware/case/README.md):
+- file STL per lo slicer, STEP e il sorgente Rhino per modificarlo;
+- impostazioni di stampa e istruzioni di montaggio.
+
+Lascia accessibili il tasto laterale e la porta USB-C, ha la griglia per microfono e speaker e il foro per il laccetto.
 
 ## Lista della spesa per un prototipo
 
 - Waveshare ESP32-C6-Touch-AMOLED-1.32
 - Batteria LiPo 3,7 V con il connettore della scheda
 - Cavo USB-C **dati** (non solo ricarica)
+- Il [case stampato in 3D](../hardware/case/README.md) e tre viti M2×10 per chiuderlo
 - (per le prove dell'ingresso chitarra) pickup piezo, jack 6,35 mm, op-amp rail-to-rail a ingresso JFET o CMOS, breadboard
 
 ## Legacy: Waveshare ESP32-C6-Touch-LCD-1.69

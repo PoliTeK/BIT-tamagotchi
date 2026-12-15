@@ -15,6 +15,12 @@ Puoi copiare, modificare e ridistribuire questi file, anche per scopi commercial
 Il logo e il nome **Politek** (file in `assets/brand/` e la sua animazione d'avvio) sono marchi di PoliTeK.
 **Non** rientrano nella licenza CC BY-SA 4.0 né nella GPL-3.0: tutti i diritti sono riservati.
 Chi crea una versione derivata del progetto deve rimuovere o sostituire il logo.
+Lo stesso vale per il logo inciso sul fondo del case 3D (`hardware/case/`).
+
+## Case 3D
+
+I modelli del case in `hardware/case/` (STL, STEP, Rhino) sono distribuiti con la stessa licenza CC BY-SA 4.0,
+tranne il logo PoliTeK inciso sul fondo.
 
 ## Font e asset di terze parti
 
